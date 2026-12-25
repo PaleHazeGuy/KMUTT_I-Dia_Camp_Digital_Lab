@@ -1,9 +1,11 @@
 import { findPart, GRID, type Point } from '@digital-lab/parts'
 import { compile, updatePart, type CircuitPart } from '@digital-lab/simulator'
 import { useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { Button } from './components/Button'
 import { Canvas } from './canvas/Canvas'
 import { useViewport } from './canvas/useViewport'
 import { ContextMenu, type MenuItem } from './components/ContextMenu'
+import { Legend } from './components/Legend'
 import { CodePanel } from './code/CodePanel'
 import { useSketches } from './code/useSketches'
 import { useText } from './i18n'
@@ -20,6 +22,7 @@ import { useTheme } from './theme/useTheme'
 import { Toolbar } from './toolbar/Toolbar'
 import { createPart, useCircuitEditor } from './useCircuitEditor'
 import { useClipboard } from './useClipboard'
+import { useFiles } from './useFiles'
 import { useSimulation } from './useSimulation'
 import { useWiring } from './wires/useWiring'
 import { WiringHint } from './wires/WiringHint'
@@ -97,6 +100,16 @@ export function Simulator() {
 
   const clipboard = useClipboard(editor, sketches, viewport)
   const [menuAt, setMenuAt] = useState<Point | null>(null)
+  const [fileButton, setFileButton] = useState<HTMLElement | null>(null)
+  const files = useFiles(
+    editor,
+    sketches,
+    () => {
+      wiring.cancel()
+      if (simulation.running) simulation.toggle()
+    },
+    (circuit) => viewport.showAll(editor.boundsOf(circuit), listOpen, codeOpen),
+  )
   const selectAll = () => editor.selectMany([...editor.circuit.parts, ...editor.circuit.wires].map(({ id }) => id))
 
   const inspected = spawned ?? liveCircuit.parts.find(({ id }) => id === editor.selected?.id)
@@ -114,6 +127,14 @@ export function Simulator() {
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
+      // These work everywhere, or the browser would save and open its own things
+      if ((event.ctrlKey || event.metaKey) && !event.altKey && (event.code === 'KeyS' || event.code === 'KeyO')) {
+        event.preventDefault()
+        if (event.repeat) return
+        if (event.code === 'KeyS') files.save()
+        else files.open()
+        return
+      }
       if (event.target instanceof HTMLElement && event.target.closest('textarea, input:not([type=radio]), .cm-editor, pre')) return
       // event.code is the physical key, so shortcuts still work on a Thai keyboard layout
       const undoKey = (event.ctrlKey || event.metaKey) && event.code === 'KeyZ' && !event.shiftKey
@@ -251,6 +272,8 @@ export function Simulator() {
           onToggleTheme={toggleTheme}
           onToggleRunning={simulation.toggle}
           codeOpen={codeOpen}
+          fileOpen={!!fileButton}
+          onFile={(button) => setFileButton(fileButton ? null : button)}
           onToggleCode={() => setCodeOpen(!codeOpen)}
         />
       </div>
@@ -328,6 +351,29 @@ export function Simulator() {
             }}
           />
         </div>
+      )}
+      {files.notice && !wiring.draft && !simulation.running && (
+        <div className={styles.hint}>
+          <Legend>
+            {files.notice.message}
+            {files.notice.before && <Button onClick={files.undo}>{text.undo}</Button>}
+          </Legend>
+        </div>
+      )}
+      {fileButton && (
+        <ContextMenu
+          label={text.file}
+          at={{ x: fileButton.getBoundingClientRect().left, y: fileButton.getBoundingClientRect().bottom + 10 }}
+          opener={fileButton}
+          groups={[
+            [{ label: text.new, icon: 'file', disabled: files.isEmpty, onChoose: files.startNew }],
+            [
+              { label: text.open, icon: 'open', keys: 'Ctrl+O', onChoose: files.open },
+              { label: text.save, icon: 'save', keys: 'Ctrl+S', disabled: files.isEmpty, onChoose: files.save },
+            ],
+          ]}
+          onClose={() => setFileButton(null)}
+        />
       )}
       {menuAt && (
         <ContextMenu key={`${menuAt.x} ${menuAt.y}`} label={text.menu} at={menuAt} groups={menuGroups()} onClose={() => setMenuAt(null)} />

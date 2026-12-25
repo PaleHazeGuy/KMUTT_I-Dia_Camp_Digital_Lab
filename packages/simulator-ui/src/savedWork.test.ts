@@ -1,6 +1,6 @@
 import type { Circuit } from '@digital-lab/simulator'
 import { expect, test } from 'vitest'
-import { readWork } from './savedWork'
+import { packWork, parseWork, readWork } from './savedWork'
 
 const part = (id: string, type: string, settings = {}) => ({ id, type, x: 16, y: 32, rotation: 1, settings })
 const wire = (id: string, from: [string, string], to: [string, string]) => ({
@@ -34,4 +34,13 @@ test('leaves out what does not exist any more', () => {
 test('starts empty when nothing useful is saved', () => {
   for (const saved of [null, '', 'oops', 'null', '{}', '{"circuit":{"parts":5}}'])
     expect(readWork(saved)).toEqual({ circuit: { parts: [], wires: [] }, codes: {} })
+})
+
+test('a file only keeps code of boards that are there', () => {
+  const circuit = { parts: [part('uno', 'arduino-uno')], wires: [] }
+  expect(parseWork(packWork({ circuit, codes: { uno: 'a', deleted: 'b' } }))).toEqual({ circuit, codes: { uno: 'a' } })
+})
+
+test('says no to files that are something else', () => {
+  for (const file of ['', 'hello', '[]', '{"name":"package"}', '{"circuit":{"parts":[null],"wires":[]}}']) expect(parseWork(file)).toBeNull()
 })

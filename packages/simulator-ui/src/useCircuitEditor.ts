@@ -106,6 +106,12 @@ export function useCircuitEditor(saved: Circuit) {
       setSelection({ ids: [...parts, ...wires].map(({ id }) => id), piece: null })
     },
 
+    /** A whole other circuit. Undo brings the old one back. */
+    replace(next: Circuit) {
+      change(() => next)
+      select(null)
+    },
+
     removeAll(ids: string[]) {
       change((old) => removeTogether(old, ids))
     },

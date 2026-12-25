@@ -18,13 +18,15 @@ interface Props {
   at: { x: number; y: number }
   /** Groups get a line between them. */
   groups: MenuItem[][]
+  /** The button that opened it. Clicking it again closes the menu. */
+  opener?: HTMLElement
   onClose: () => void
 }
 
 /** Space to the edge of the window. */
 const EDGE = 8
 
-export function ContextMenu({ label, at, groups, onClose }: Props) {
+export function ContextMenu({ label, at, groups, opener, onClose }: Props) {
   const menu = useRef<HTMLDivElement>(null)
   const [place, setPlace] = useState(at)
   const close = useRef(onClose)
@@ -32,20 +34,22 @@ export function ContextMenu({ label, at, groups, onClose }: Props) {
     close.current = onClose
   })
 
+  const { x, y } = at
   useLayoutEffect(() => {
     const { offsetWidth, offsetHeight } = menu.current!
     setPlace({
-      x: Math.max(EDGE, Math.min(at.x, innerWidth - offsetWidth - EDGE)),
+      x: Math.max(EDGE, Math.min(x, innerWidth - offsetWidth - EDGE)),
       // No room below the pointer, so open upwards
-      y: at.y + offsetHeight + EDGE > innerHeight ? Math.max(EDGE, at.y - offsetHeight) : at.y,
+      y: y + offsetHeight + EDGE > innerHeight ? Math.max(EDGE, y - offsetHeight) : y,
     })
-  }, [at])
+  }, [x, y])
 
   useEffect(() => {
     const before = document.activeElement
     menu.current!.focus({ preventScroll: true })
     const pressOutside = (event: Event) => {
-      if (!menu.current?.contains(event.target as Node)) close.current()
+      const target = event.target as Node
+      if (!menu.current?.contains(target) && !opener?.contains(target)) close.current()
     }
     const leave = () => close.current()
     window.addEventListener('pointerdown', pressOutside, true)
@@ -58,9 +62,10 @@ export function ContextMenu({ label, at, groups, onClose }: Props) {
       window.removeEventListener('resize', leave)
       window.removeEventListener('blur', leave)
       // Keyboard users continue at the same part. The code editor would take over the shortcuts
-      if (before instanceof SVGElement && before.isConnected) before.focus({ preventScroll: true })
+      if (opener) opener.focus({ preventScroll: true })
+      else if (before instanceof SVGElement && before.isConnected) before.focus({ preventScroll: true })
     }
-  }, [])
+  }, [opener])
 
   const onKeyDown = (event: KeyboardEvent) => {
     event.stopPropagation()

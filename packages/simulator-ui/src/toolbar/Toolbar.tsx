@@ -11,6 +11,8 @@ interface Props {
   theme: string
   running: boolean
   codeOpen: boolean
+  fileOpen: boolean
+  onFile: (button: HTMLElement) => void
   onUndo: () => void
   onRedo: () => void
   onHome: () => void
@@ -20,11 +22,25 @@ interface Props {
   onToggleCode: () => void
 }
 
-export function Toolbar({ canUndo, canRedo, zoom, theme, running, codeOpen, ...on }: Props) {
+export function Toolbar({ canUndo, canRedo, zoom, theme, running, codeOpen, fileOpen, ...on }: Props) {
   const text = useText()
   return (
     <header className={styles.toolbar}>
       <h1 className={`${styles.group} ${styles.brand}`}>{LAB_NAME}</h1>
+
+      <div className={styles.group}>
+        <Button
+          className={fileOpen ? styles.pressed : ''}
+          tone="plain"
+          title={text.file}
+          aria-haspopup="menu"
+          aria-expanded={fileOpen}
+          onClick={(event) => on.onFile(event.currentTarget)}
+        >
+          <Icon name="file" />
+          <span className={styles.label}>{text.file}</span>
+        </Button>
+      </div>
 
       <div className={styles.group}>
         <Button tone="plain" title={`${text.undo} (Ctrl+Z)`} disabled={!canUndo} onClick={on.onUndo}>

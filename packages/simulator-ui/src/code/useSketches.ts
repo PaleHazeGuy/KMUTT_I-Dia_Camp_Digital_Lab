@@ -26,6 +26,11 @@ export function useSketches(saved: Record<string, string>) {
     /** The code that is looked at for mistakes and that runs. A moment behind what is written. */
     checked: (part: CircuitPart) => codeOf(checked, part),
     write: (id: string, code: string) => setWritten((old) => ({ ...old, [id]: code })),
+    /** Code of boards that were just opened from a file. */
+    load(codes: Record<string, string>) {
+      setWritten((old) => ({ ...old, ...codes }))
+      setChecked((old) => ({ ...old, ...codes }))
+    },
     checkNow: () => setChecked(written),
   }
 }
