@@ -18,6 +18,7 @@ export const en = {
   deleteWire: 'Delete Wire',
   deleteSegment: 'Delete Segment',
   deleteBend: 'Delete Bend',
+  selectedCount: (count: number) => `${count} Selected`,
   leg: 'Leg',
   hole: 'Hole',
   hasWire: 'Already has a wire.',

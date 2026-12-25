@@ -1,14 +1,17 @@
-import { boundsOf, centerOf, defaultSettings, findPart, placeAround, rotateInPlace, type Point } from '@digital-lab/parts'
+import { boundsOf, centerOf, defaultSettings, findPart, placeAround, rotateInPlace, snap, type Point } from '@digital-lab/parts'
 import {
   addPart,
   addWire,
   canConnect,
   emptyCircuit,
   movePlug,
+  moveTogether,
   record,
   redo,
   removePart,
+  removeTogether,
   removeWire,
+  rotateTogether,
   startHistory,
   undo,
   updatePart,
@@ -34,15 +37,19 @@ export function createPart(type: string, middle: Point): CircuitPart | null {
 
 export function useCircuitEditor() {
   const [history, setHistory] = useState(() => startHistory(emptyCircuit))
-  const [selection, setSelection] = useState<{ id: string | null; piece: WirePiece | null }>({ id: null, piece: null })
+  const [selection, setSelection] = useState<{ ids: string[]; piece: WirePiece | null }>({ ids: [], piece: null })
   const circuit = history.present
-  const selected = circuit.parts.find((part) => part.id === selection.id) ?? null
-  const selectedWire = circuit.wires.find((wire) => wire.id === selection.id) ?? null
+  // Undo can take away something that was selected
+  const selectedIds = selection.ids.filter((id) => [...circuit.parts, ...circuit.wires].some((item) => item.id === id))
+  const onlyId = selectedIds.length === 1 ? selectedIds[0] : null
+  const selected = circuit.parts.find((part) => part.id === onlyId) ?? null
+  const selectedWire = circuit.wires.find((wire) => wire.id === onlyId) ?? null
   // Undo can bring back a wire with fewer bends than when it was selected
   const { piece } = selection
   const selectedPiece = piece && selectedWire && piece.index < selectedWire.corners.length + (piece.kind === 'segment' ? 1 : 0) ? piece : null
 
-  const select = (id: string | null, piece: WirePiece | null = null) => setSelection({ id, piece })
+  const select = (id: string | null, piece: WirePiece | null = null) =>
+    setSelection({ ids: id ? [id] : [], piece })
 
   const change = (edit: (circuit: Circuit) => Circuit) => setHistory((old) => record(old, edit(old.present)))
 
@@ -54,35 +61,39 @@ export function useCircuitEditor() {
     return colorAt(from) ?? (to && colorAt(to)) ?? 'green'
   }
 
+  const boundsAround = (parts: CircuitPart[], wires: Wire[]) => {
+    const all = parts.flatMap((part) => {
+      const definition = findPart(part.type)
+      return definition ? [boundsOf(definition, part.settings, part)] : []
+    })
+    const pins = pinsOf(circuit.parts)
+    for (const { from, to, corners } of wires) {
+      const ends = [from, to].flatMap((end) => placeEnd(pins, end) ?? [])
+      for (const { x, y } of [...ends, ...ends.map(wireStart), ...corners]) all.push({ left: x, top: y, right: x, bottom: y })
+    }
+    if (!all.length) return null
+    return {
+      left: Math.min(...all.map((box) => box.left)),
+      top: Math.min(...all.map((box) => box.top)),
+      right: Math.max(...all.map((box) => box.right)),
+      bottom: Math.max(...all.map((box) => box.bottom)),
+    }
+  }
+
   return {
     circuit,
+    selectedIds,
     selected,
     selectedWire,
     selectedPiece,
     select,
+    selectMany: (ids: string[]) => setSelection({ ids, piece: null }),
     canUndo: history.past.length > 0,
     canRedo: history.future.length > 0,
     undo: () => setHistory(undo),
     redo: () => setHistory(redo),
 
-    bounds() {
-      const all = circuit.parts.flatMap((part) => {
-        const definition = findPart(part.type)
-        return definition ? [boundsOf(definition, part.settings, part)] : []
-      })
-      const pins = pinsOf(circuit.parts)
-      for (const { from, to, corners } of circuit.wires) {
-        const ends = [from, to].flatMap((end) => placeEnd(pins, end) ?? [])
-        for (const { x, y } of [...ends, ...ends.map(wireStart), ...corners]) all.push({ left: x, top: y, right: x, bottom: y })
-      }
-      if (!all.length) return null
-      return {
-        left: Math.min(...all.map((box) => box.left)),
-        top: Math.min(...all.map((box) => box.top)),
-        right: Math.max(...all.map((box) => box.right)),
-        bottom: Math.max(...all.map((box) => box.bottom)),
-      }
-    },
+    bounds: () => boundsAround(circuit.parts, circuit.wires),
 
     add(part: CircuitPart) {
       let { x, y } = part
@@ -94,13 +105,19 @@ export function useCircuitEditor() {
       select(part.id)
     },
 
-    move(id: string, to: Point) {
-      const part = circuit.parts.find((other) => other.id === id)
-      if (!part || (part.x === to.x && part.y === to.y)) return
-      change((old) => updatePart(old, id, to))
+    move(ids: string[], by: Point) {
+      change((old) => moveTogether(old, ids, by))
     },
 
     rotateSelected() {
+      if (selectedIds.length > 1) {
+        const isSelected = ({ id }: { id: string }) => selectedIds.includes(id)
+        const box = boundsAround(circuit.parts.filter(isSelected), circuit.parts.some(isSelected) ? [] : circuit.wires.filter(isSelected))
+        if (!box) return
+        const center = { x: snap((box.left + box.right) / 2), y: snap((box.top + box.bottom) / 2) }
+        change((old) => rotateTogether(old, selectedIds, center))
+        return
+      }
       const definition = selected && findPart(selected.type)
       if (!definition) return
       const place = rotateInPlace(selected, centerOf(definition, selected.settings))
@@ -128,8 +145,9 @@ export function useCircuitEditor() {
       change((old) => movePlug(old, id, end, to))
     },
 
-    /** Removes the selected part, bend or stretch of wire. A straight wire goes as a whole. */
+    /** Removes what is selected: parts, a bend or a stretch of wire. A straight wire goes as a whole. */
     removeSelected() {
+      if (selectedIds.length > 1) change((old) => removeTogether(old, selectedIds))
       if (selected) change((old) => removePart(old, selected.id))
       if (!selectedWire) return
       const { id, corners } = selectedWire

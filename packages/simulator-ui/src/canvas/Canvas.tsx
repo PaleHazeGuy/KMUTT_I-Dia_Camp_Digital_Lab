@@ -1,6 +1,7 @@
-import { electricsOf, findPart, GRID, snap, type Point } from '@digital-lab/parts'
+import { boundsOf, electricsOf, findPart, GRID, snap, type Point } from '@digital-lab/parts'
 import {
   movePlug,
+  moveTogether,
   samePin,
   solve,
   wireAt,
@@ -26,26 +27,29 @@ import type { Viewport } from './useViewport'
 
 interface Props {
   circuit: Circuit
-  selectedId: string | null
+  selectedIds: string[]
   selectedPiece: WirePiece | null
   viewport: Viewport
   wiring: Wiring
   wireColor: (from: PinRef, to?: PinRef) => WireColor
   onSelect: (id: string | null, piece?: WirePiece) => void
-  onMove: (id: string, to: Point) => void
+  onSelectMany: (ids: string[]) => void
+  onMove: (ids: string[], by: Point) => void
   onMovePlug: (wireId: string, end: 'from' | 'to', to: WireEnd) => void
   onBend: (wireId: string, corners: Point[]) => void
 }
 
 type Drag =
   | { kind: 'pan'; viewX: number; viewY: number }
-  | { kind: 'part'; id: string; grab: Point; to: Point }
+  | { kind: 'move'; ids: string[]; by: Point; onClick?: () => void }
+  | { kind: 'box'; from: Point; ids: string[] }
   | { kind: 'corner'; wireId: string; corners: Point[]; index: number }
   | { kind: 'plug'; wireId: string; end: 'from' | 'to'; plug: LooseEnd; to: WireEnd | null }
   | { kind: 'wire' }
 
 type Preview =
-  | { kind: 'part'; id: string; to: Point }
+  | { kind: 'move'; ids: string[]; by: Point }
+  | { kind: 'box'; from: Point; to: Point; ids: string[] }
   | { kind: 'wire'; id: string; corners: Point[] }
   | { kind: 'plug'; id: string; end: 'from' | 'to'; to: WireEnd }
 
@@ -54,9 +58,12 @@ const START_REACH = 11
 const SNAP_REACH = 20
 const DRAG_DISTANCE = 5
 
+/** Shift, Ctrl or Command adds to the selection. */
+const isAdding = (event: PointerEvent) => event.shiftKey || event.ctrlKey || event.metaKey
+
 const snapCorner = ({ x, y }: Point): Point => ({ x: snap(x * 2) / 2, y: snap(y * 2) / 2 })
 
-export function Canvas({ circuit, selectedId, selectedPiece, viewport, wiring, wireColor, ...on }: Props) {
+export function Canvas({ circuit, selectedIds, selectedPiece, viewport, wiring, wireColor, ...on }: Props) {
   const text = useText()
   const { ref, view, toWorld, pan, zoomBy } = viewport
   const { draft } = wiring
@@ -79,19 +86,20 @@ export function Canvas({ circuit, selectedId, selectedPiece, viewport, wiring, w
     return () => svg.removeEventListener('wheel', onWheel)
   }, [ref, zoomBy])
 
-  // A plug that is being dragged is already out, so the circuit reacts right away
+  // The circuit follows the drag, so an LED goes out as soon as its plug is pulled
   const pulled = preview?.kind === 'plug' ? preview : null
-  const shown = useMemo(
-    () => (pulled ? movePlug(circuit, pulled.id, pulled.end, pulled.to) : circuit),
-    [circuit, pulled],
-  )
+  const shown = useMemo(() => {
+    if (preview?.kind === 'plug') return movePlug(circuit, preview.id, preview.end, preview.to)
+    if (preview?.kind === 'move') return moveTogether(circuit, preview.ids, preview.by)
+    return circuit
+  }, [circuit, preview])
   const currents = useMemo(() => solve(shown, electricsOf), [shown])
 
-  const parts = circuit.parts.map((part) =>
-    preview?.kind === 'part' && preview.id === part.id ? { ...part, ...preview.to } : part,
-  )
-
+  const { parts } = shown
   const pins = pinsOf(parts)
+
+  const highlighted = preview?.kind === 'box' ? preview.ids : selectedIds
+  const onlyId = highlighted.length === 1 ? highlighted[0] : null
 
   const nearestPin = (at: Point, reach: number, among = pins) => {
     let nearest: CanvasPin | null = null
@@ -114,9 +122,43 @@ export function Canvas({ circuit, selectedId, selectedPiece, viewport, wiring, w
     drag.current = next
   }
 
+  /** Handles a press on something that is, or is about to be, one of several selected things. */
+  const pressGroup = (event: PointerEvent, id: string) => {
+    const inside = selectedIds.includes(id)
+    const adding = isAdding(event)
+    if (!adding && !(inside && selectedIds.length > 1)) return false
+    event.stopPropagation()
+    const ids = inside ? selectedIds : [...selectedIds, id]
+    let onClick: (() => void) | undefined
+    if (!adding) onClick = () => on.onSelect(id)
+    else if (inside) onClick = () => on.onSelectMany(ids.filter((other) => other !== id))
+    press(event, { kind: 'move', ids, by: { x: 0, y: 0 }, onClick })
+    on.onSelectMany(ids)
+    return true
+  }
+
+  const idsInside = (a: Point, b: Point) => {
+    const [left, right] = [Math.min(a.x, b.x), Math.max(a.x, b.x)]
+    const [top, bottom] = [Math.min(a.y, b.y), Math.max(a.y, b.y)]
+    const touched = parts.filter((part) => {
+      const definition = findPart(part.type)
+      if (!definition) return false
+      const box = boundsOf(definition, part.settings, part)
+      return box.left < right && box.right > left && box.top < bottom && box.bottom > top
+    })
+    // Wires run all over the place, so those have to be inside completely
+    const inside = circuit.wires.filter((wire) => {
+      const ends = [wire.from, wire.to].flatMap((end) => placeEnd(pins, end) ?? [])
+      return [...ends, ...ends.map(wireStart), ...wire.corners].every(
+        ({ x, y }) => x > left && x < right && y > top && y < bottom,
+      )
+    })
+    return [...touched, ...inside].map(({ id }) => id)
+  }
+
   // Runs before the parts and wires see the click, because pins win over what's under them
   const pressWiring = (event: PointerEvent) => {
-    if (event.button !== 0) return
+    if (event.button !== 0 || (!draft && isAdding(event))) return
     const at = toWorld(event.clientX, event.clientY)
     const pin = nearestPin(at, draft ? SNAP_REACH : START_REACH)
     if (!pin && !draft) return
@@ -134,22 +176,24 @@ export function Canvas({ circuit, selectedId, selectedPiece, viewport, wiring, w
 
   const pressBackground = (event: PointerEvent) => {
     if (event.button === 2) return
+    if (event.button === 0 && isAdding(event)) {
+      press(event, { kind: 'box', from: toWorld(event.clientX, event.clientY), ids: selectedIds })
+      return
+    }
     press(event, { kind: 'pan', viewX: view.x, viewY: view.y })
     on.onSelect(null)
   }
 
   const pressPart = (event: PointerEvent, part: CircuitPart) => {
-    if (event.button !== 0) return
+    if (event.button !== 0 || pressGroup(event, part.id)) return
     event.stopPropagation()
-    const at = toWorld(event.clientX, event.clientY)
-    const grab = { x: at.x - part.x, y: at.y - part.y }
-    press(event, { kind: 'part', id: part.id, grab, to: { x: part.x, y: part.y } })
+    press(event, { kind: 'move', ids: [part.id], by: { x: 0, y: 0 } })
     on.onSelect(part.id)
   }
 
   /** Clicking a wire picks the stretch under the pointer. Dragging it adds a bend there. */
   const pressWire = (event: PointerEvent, wire: Wire, from: LooseEnd, to: LooseEnd) => {
-    if (event.button !== 0) return
+    if (event.button !== 0 || pressGroup(event, wire.id)) return
     event.stopPropagation()
     const at = toWorld(event.clientX, event.clientY)
     const index = closestSegment([wireStart(from), ...wire.corners, wireStart(to)], at)
@@ -159,14 +203,14 @@ export function Canvas({ circuit, selectedId, selectedPiece, viewport, wiring, w
 
   const pressPlug = (event: PointerEvent, wire: Wire, end: 'from' | 'to') => {
     const plug = placeEnd(pins, wire[end])
-    if (event.button !== 0 || !plug) return
+    if (event.button !== 0 || !plug || pressGroup(event, wire.id)) return
     event.stopPropagation()
     press(event, { kind: 'plug', wireId: wire.id, end, plug, to: null })
     on.onSelect(wire.id)
   }
 
   const pressCorner = (event: PointerEvent, wire: Wire, index: number) => {
-    if (event.button !== 0) return
+    if (event.button !== 0 || pressGroup(event, wire.id)) return
     event.stopPropagation()
     press(event, { kind: 'corner', wireId: wire.id, corners: wire.corners, index })
     pressedCorner.current = { wire, index }
@@ -198,9 +242,14 @@ export function Canvas({ circuit, selectedId, selectedPiece, viewport, wiring, w
     if (Math.hypot(moveX, moveY) > DRAG_DISTANCE) dragged.current = true
 
     if (current.kind === 'pan') pan(current.viewX + moveX, current.viewY + moveY)
-    if (current.kind === 'part') {
-      current.to = { x: snap(at.x - current.grab.x), y: snap(at.y - current.grab.y) }
-      setPreview({ kind: 'part', id: current.id, to: current.to })
+    if (current.kind === 'move' && dragged.current) {
+      current.by = { x: snap(moveX / view.zoom), y: snap(moveY / view.zoom) }
+      setPreview({ kind: 'move', ids: current.ids, by: current.by })
+    }
+    if (current.kind === 'box' && dragged.current) {
+      const ids = [...new Set([...selectedIds, ...idsInside(current.from, at)])]
+      current.ids = ids
+      setPreview({ kind: 'box', from: current.from, to: at, ids })
     }
     if (current.kind === 'corner' && dragged.current) {
       current.corners = current.corners.with(current.index, snapCorner(at))
@@ -223,7 +272,11 @@ export function Canvas({ circuit, selectedId, selectedPiece, viewport, wiring, w
 
   const release = (event: PointerEvent) => {
     const current = drag.current
-    if (current?.kind === 'part') on.onMove(current.id, current.to)
+    if (current?.kind === 'move') {
+      if (dragged.current) on.onMove(current.ids, current.by)
+      else current.onClick?.()
+    }
+    if (current?.kind === 'box' && dragged.current) on.onSelectMany(current.ids)
     if (current?.kind === 'corner' && dragged.current) {
       on.onBend(current.wireId, current.corners)
       on.onSelect(current.wireId, { kind: 'corner', index: current.index })
@@ -295,11 +348,11 @@ export function Canvas({ circuit, selectedId, selectedPiece, viewport, wiring, w
               part={part}
               definition={definition}
               current={currents[part.id] ?? 0}
-              selected={part.id === selectedId}
-              showPins={part.id === selectedId || !!draft || !!pulled}
+              selected={highlighted.includes(part.id)}
+              showPins={part.id === onlyId || !!draft || !!pulled}
               activePin={[target?.ref, hovered].find((pin) => pin?.partId === part.id)?.pin ?? null}
               onPointerDown={(event) => pressPart(event, part)}
-              onFocus={() => !draft && on.onSelect(part.id)}
+              onFocus={() => !draft && !drag.current && on.onSelect(part.id)}
               onChoosePin={(pin) => wiring.choosePin({ partId: part.id, pin })}
               onFocusPin={(pin) => hover(pin ? { partId: part.id, pin } : null)}
             />
@@ -318,12 +371,13 @@ export function Canvas({ circuit, selectedId, selectedPiece, viewport, wiring, w
               to={to}
               corners={preview?.kind === 'wire' && preview.id === wire.id ? preview.corners : wire.corners}
               color={wire.color}
-              selected={wire.id === selectedId}
-              piece={wire.id === selectedId && wire.corners.length ? selectedPiece : null}
+              selected={highlighted.includes(wire.id)}
+              editable={wire.id === onlyId}
+              piece={wire.id === onlyId && wire.corners.length ? selectedPiece : null}
               onWireDown={(event) => pressWire(event, wire, from, to)}
               onPlugDown={(event, end) => pressPlug(event, wire, end)}
               onCornerDown={(event, index) => pressCorner(event, wire, index)}
-              onFocus={() => !draft && wire.id !== selectedId && on.onSelect(wire.id)}
+              onFocus={() => !draft && !drag.current && on.onSelect(wire.id)}
             />
           )
         })}
@@ -341,6 +395,16 @@ export function Canvas({ circuit, selectedId, selectedPiece, viewport, wiring, w
             <Plug pin={start} color={draftColor} />
             {target ? <Plug pin={target} color={draftColor} /> : looseEnd && <MalePlug at={looseEnd} color={draftColor} />}
           </g>
+        )}
+        {preview?.kind === 'box' && (
+          <rect
+            className={styles.box}
+            x={Math.min(preview.from.x, preview.to.x)}
+            y={Math.min(preview.from.y, preview.to.y)}
+            width={Math.abs(preview.to.x - preview.from.x)}
+            height={Math.abs(preview.to.y - preview.from.y)}
+            data-box
+          />
         )}
       </g>
     </svg>

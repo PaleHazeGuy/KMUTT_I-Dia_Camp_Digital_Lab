@@ -21,6 +21,8 @@ interface Props {
   corners: Point[]
   color: WireColor
   selected: boolean
+  /** Show the handles for moving its bends. */
+  editable: boolean
   piece: WirePiece | null
   onWireDown: (event: PointerEvent) => void
   onPlugDown: (event: PointerEvent, end: 'from' | 'to') => void
@@ -28,7 +30,7 @@ interface Props {
   onFocus: () => void
 }
 
-export function WireView({ id, label, from, to, corners, color, selected, piece, ...on }: Props) {
+export function WireView({ id, label, from, to, corners, color, selected, editable, piece, ...on }: Props) {
   const points = [wireStart(from), ...corners, wireStart(to)]
   const path = wirePath([wireExit(from), ...points, wireExit(to)])
   return (
@@ -54,7 +56,7 @@ export function WireView({ id, label, from, to, corners, color, selected, piece,
       <g className={styles.plug} onPointerDown={(event) => on.onPlugDown(event, 'to')}>
         <Plug pin={to} color={color} />
       </g>
-      {selected &&
+      {editable &&
         corners.map((corner, index) => (
           <circle
             key={index}

@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { Canvas } from './canvas/Canvas'
 import { useViewport } from './canvas/useViewport'
 import { useText } from './i18n'
+import { GroupInspector } from './inspector/GroupInspector'
 import { Inspector } from './inspector/Inspector'
 import { WireInspector } from './inspector/WireInspector'
 import { Palette, type Spawn } from './palette/Palette'
@@ -69,9 +70,9 @@ export function Simulator() {
       } else if (event.code === 'KeyR') editor.rotateSelected()
       else if (event.code === 'Delete' || event.code === 'Backspace') editor.removeSelected()
       else if (event.code === 'Escape') editor.select(null)
-      else if (event.code in ARROWS && editor.selected && !(event.target instanceof HTMLInputElement)) {
+      else if (event.code in ARROWS && editor.selectedIds.length && !(event.target instanceof HTMLInputElement)) {
         const [x, y] = ARROWS[event.code]
-        editor.move(editor.selected.id, { x: editor.selected.x + x * GRID, y: editor.selected.y + y * GRID })
+        editor.move(editor.selectedIds, { x: x * GRID, y: y * GRID })
       } else return
       event.preventDefault()
     }
@@ -83,12 +84,13 @@ export function Simulator() {
     <div className={styles.layout}>
       <Canvas
         circuit={editor.circuit}
-        selectedId={(editor.selected ?? editor.selectedWire)?.id ?? null}
+        selectedIds={editor.selectedIds}
         selectedPiece={editor.selectedPiece}
         viewport={viewport}
         wiring={wiring}
         wireColor={editor.wireColor}
         onSelect={editor.select}
+        onSelectMany={editor.selectMany}
         onMove={editor.move}
         onMovePlug={editor.movePlug}
         onBend={(id, corners) => editor.changeWire(id, { corners })}
@@ -125,6 +127,15 @@ export function Simulator() {
           <Inspector
             part={inspected}
             onChange={editor.changeSetting}
+            onRotate={editor.rotateSelected}
+            onDelete={editor.removeSelected}
+          />
+        </aside>
+      )}
+      {editor.selectedIds.length > 1 && (
+        <aside className={styles.inspector}>
+          <GroupInspector
+            count={editor.selectedIds.length}
             onRotate={editor.rotateSelected}
             onDelete={editor.removeSelected}
           />
