@@ -41,7 +41,7 @@
 }
 
 .edge {
-  stroke: var(--wire-edge);
+  stroke: rgb(0 0 0 / 22%);
   stroke-width: 9;
 }
 
