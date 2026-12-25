@@ -76,11 +76,20 @@ export function CodePanel({ boards, board, sketches, running, state, upload, par
   return (
     <Panel title={text.code} action={
         <>
-          <Switch label={text.safety} hint={text.safetyHint} on={safe} onChange={onSafe} />
-          <Button className={styles.upload} title={text.uploadHint} disabled={upload.busy} onClick={onUpload}>
-            <Icon name="upload" />
-            {text.upload}
-          </Button>
+          {upload.plugged ? (
+            <>
+              <Switch label={text.safety} hint={text.safetyHint} on={safe} onChange={onSafe} />
+              <Button className={styles.upload} title={text.uploadHint} disabled={upload.busy} onClick={onUpload}>
+                <Icon name="upload" />
+                {text.upload}
+              </Button>
+            </>
+          ) : (
+            <Button className={styles.upload} title={text.connectHint} disabled={upload.busy} onClick={upload.connect}>
+              <Icon name="usb" />
+              {text.connect}
+            </Button>
+          )}
           <KeyboardHelp />
         </>
       }

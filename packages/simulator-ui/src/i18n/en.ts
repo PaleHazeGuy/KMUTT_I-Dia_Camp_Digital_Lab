@@ -127,6 +127,9 @@ export const en = {
       },
     ],
   },
+  /** Shown until a real board is plugged in and allowed. Then Safety and Upload take its place. */
+  connect: 'Connect Arduino',
+  connectHint: 'Pick Your Real Arduino Once, So This Page Can Use It',
   upload: 'Upload',
   uploadHint: 'Put This Code on a Real Arduino',
   uploading: {
@@ -137,7 +140,7 @@ export const en = {
   },
   uploadProblems: {
     noWebSerial: 'This browser can\'t talk to an Arduino. Open this page in Chrome or Edge.',
-    noneChosen: 'No Arduino picked. Plug it in with the USB cable, press Upload, and pick it in the list. If the list is empty, try another cable, because some can only charge.',
+    noneChosen: 'No Arduino picked. Plug it in with the USB cable, press Connect Arduino, and pick it in the list. If the list is empty, try another cable, because some can only charge.',
     portBusy: 'The browser can\'t open the Arduino. Close other programs that use it, like the Arduino IDE, and try again.',
     noAnswer: 'The Arduino doesn\'t answer. Unplug the cable, plug it back in, and take the wires off pins 0 and 1.',
     wrongChip: 'This isn\'t an Arduino Uno. Only the Uno works here.',

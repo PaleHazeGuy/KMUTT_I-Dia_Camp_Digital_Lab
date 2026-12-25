@@ -10,7 +10,7 @@ export interface BoardPort {
   getInfo: () => { usbVendorId?: number }
 }
 
-interface Serial {
+interface Serial extends EventTarget {
   getPorts: () => Promise<BoardPort[]>
   requestPort: (options: { filters: { usbVendorId: number }[] }) => Promise<BoardPort>
 }
@@ -20,11 +20,28 @@ const VENDORS = [0x2341, 0x2a03, 0x1a86, 0x0403, 0x10c4]
 
 export const wait = (ms: number) => new Promise((done) => setTimeout(done, ms))
 
-/** Boards that were picked before. If there are none, the browser asks, which only works right after a click. */
+const getSerial = () => (navigator as { serial?: Serial }).serial
+
+/** Boards that are plugged in and were picked before. The browser doesn't tell about any others. */
+export const pluggedBoards = async (): Promise<BoardPort[]> =>
+  ((await getSerial()?.getPorts()) ?? []).filter((port) => VENDORS.includes(port.getInfo().usbVendorId ?? 0))
+
+/** Calls back when a board that was picked before is plugged in or out. Returns how to stop. */
+export function watchBoards(onChange: () => void) {
+  const serial = getSerial()
+  serial?.addEventListener('connect', onChange)
+  serial?.addEventListener('disconnect', onChange)
+  return () => {
+    serial?.removeEventListener('connect', onChange)
+    serial?.removeEventListener('disconnect', onChange)
+  }
+}
+
+/** The boards that are plugged in. If there are none, the browser asks, which only works right after a click. */
 export async function findBoards(): Promise<BoardPort[]> {
-  const { serial } = navigator as { serial?: Serial }
+  const serial = getSerial()
   if (!serial) throw new UploadError('noWebSerial')
-  const known = (await serial.getPorts()).filter((port) => VENDORS.includes(port.getInfo().usbVendorId ?? 0))
+  const known = await pluggedBoards()
   if (known.length) return known
   try {
     return [await serial.requestPort({ filters: VENDORS.map((usbVendorId) => ({ usbVendorId })) })]

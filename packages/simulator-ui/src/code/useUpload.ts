@@ -1,5 +1,5 @@
 import type { Finding } from '@digital-lab/parts'
-import { baudOf, findBoards, flash, Link, listen, toHex, UploadError, type BoardPort } from '@digital-lab/uploader'
+import { baudOf, findBoards, flash, Link, listen, pluggedBoards, toHex, UploadError, watchBoards, type BoardPort } from '@digital-lab/uploader'
 import { useEffect, useRef, useState } from 'react'
 
 const MAX_PRINTED = 5000
@@ -29,6 +29,17 @@ export function useUpload() {
 
   useEffect(() => () => void listening.current?.close(), [])
 
+  /** A real board is plugged in, and the browser lets us use it. */
+  const [plugged, setPlugged] = useState(false)
+  useEffect(() => {
+    const look = () => void pluggedBoards().then((boards) => setPlugged(boards.length > 0))
+    look()
+    return watchBoards(look)
+  }, [])
+
+  const fail = (error: unknown) =>
+    setStatus({ step: 'failed', error: error instanceof UploadError ? error : new UploadError('noAnswer', String(error)) })
+
   /** Tries every board that is plugged in, so nobody has to know what a COM port is. */
   const send = async (ports: BoardPort[], hex: string) => {
     for (const [index, port] of ports.entries()) {
@@ -46,11 +57,24 @@ export function useUpload() {
   return {
     status,
     busy,
+    plugged,
     printed,
     clear: () => setPrinted((old) => old && ''),
     dismiss: () => setStatus(null),
     block: (finding: Finding) => setStatus({ step: 'blocked', finding }),
     unblock: () => setStatus((old) => (old?.step === 'blocked' ? null : old)),
+    /** The browser only lets a page use a board after someone picked it once. */
+    async connect() {
+      if (busy) return
+      setStatus({ step: 'choosing' })
+      try {
+        await findBoards()
+        setPlugged(true)
+        setStatus(null)
+      } catch (error) {
+        fail(error)
+      }
+    },
     async upload(code: string) {
       if (busy) return
       setStatus({ step: 'choosing' })
@@ -73,7 +97,7 @@ export function useUpload() {
       } catch (error) {
         console.warn('Upload failed:', error)
         if (!listening.current) setPrinted(null)
-        setStatus({ step: 'failed', error: error instanceof UploadError ? error : new UploadError('noAnswer', String(error)) })
+        fail(error)
       }
     },
   }

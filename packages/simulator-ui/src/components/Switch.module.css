@@ -2,6 +2,8 @@
   display: flex;
   align-items: center;
   gap: 8px;
+  /* So it does not make the header of a panel taller */
+  margin: -6px 0;
   padding: 4px 6px;
   border: 0;
   border-radius: var(--radius);
