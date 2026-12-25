@@ -62,12 +62,12 @@ export function useCircuitEditor(saved: Circuit) {
     return colorAt(from) ?? (to && colorAt(to)) ?? 'green'
   }
 
-  const boundsAround = (parts: CircuitPart[], wires: Wire[]) => {
+  const boundsAround = (parts: CircuitPart[], wires: Wire[], pluggedInto = circuit.parts) => {
     const all = parts.flatMap((part) => {
       const definition = findPart(part.type)
       return definition ? [boundsOf(definition, part.settings, part)] : []
     })
-    const pins = pinsOf(circuit.parts)
+    const pins = pinsOf(pluggedInto)
     for (const { from, to, corners } of wires) {
       const ends = [from, to].flatMap((end) => placeEnd(pins, end) ?? [])
       for (const { x, y } of [...ends, ...ends.map(wireStart), ...corners]) all.push({ left: x, top: y, right: x, bottom: y })
@@ -99,6 +99,16 @@ export function useCircuitEditor(saved: Circuit) {
     redo: () => setHistory(redo),
 
     bounds: () => boundsAround(circuit.parts, circuit.wires),
+    boundsOf: ({ parts, wires }: Circuit) => boundsAround(parts, wires, parts),
+
+    addAll({ parts, wires }: Circuit) {
+      change((old) => ({ parts: [...old.parts, ...parts], wires: [...old.wires, ...wires] }))
+      setSelection({ ids: [...parts, ...wires].map(({ id }) => id), piece: null })
+    },
+
+    removeAll(ids: string[]) {
+      change((old) => removeTogether(old, ids))
+    },
 
     add(part: CircuitPart) {
       let { x, y } = part

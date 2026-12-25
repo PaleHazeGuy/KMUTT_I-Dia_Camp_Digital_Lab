@@ -84,6 +84,11 @@ export function useViewport() {
     ref,
     view,
     toWorld,
+    isVisible: ({ x, y }: Point) => {
+      const { width, height } = ref.current!.getBoundingClientRect()
+      const [left, top] = [x * view.zoom + view.x, y * view.zoom + view.y]
+      return left > 0 && left < width && top > 0 && top < height
+    },
     worldCenter: () => toWorld(middle().x, middle().y),
     pan: (x: number, y: number) => {
       cancelAnimationFrame(frame.current)

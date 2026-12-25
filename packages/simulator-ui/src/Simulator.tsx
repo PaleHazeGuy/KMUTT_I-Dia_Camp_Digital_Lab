@@ -19,6 +19,7 @@ import './theme/theme.css'
 import { useTheme } from './theme/useTheme'
 import { Toolbar } from './toolbar/Toolbar'
 import { createPart, useCircuitEditor } from './useCircuitEditor'
+import { useClipboard } from './useClipboard'
 import { useSimulation } from './useSimulation'
 import { useWiring } from './wires/useWiring'
 import { WiringHint } from './wires/WiringHint'
@@ -87,6 +88,7 @@ export function Simulator() {
   })
   useLayoutEffect(() => lookAtSaved(), [])
 
+  const clipboard = useClipboard(editor, sketches, viewport)
   const [menuAt, setMenuAt] = useState<Point | null>(null)
   const selectAll = () => editor.selectMany([...editor.circuit.parts, ...editor.circuit.wires].map(({ id }) => id))
 
@@ -123,6 +125,9 @@ export function Simulator() {
       } else if (event.ctrlKey || event.metaKey) {
         if (undoKey) editor.undo()
         else if (event.code === 'KeyA') selectAll()
+        else if (event.code === 'KeyC' && editor.selectedIds.length) clipboard.copy()
+        else if (event.code === 'KeyX' && editor.selectedIds.length) clipboard.cut()
+        else if (event.code === 'KeyV' && clipboard.canPaste) clipboard.paste()
         else if (event.code === 'KeyZ' || event.code === 'KeyY') editor.redo()
         else return
       } else if (event.code === 'KeyR') editor.rotateSelected()
@@ -148,7 +153,19 @@ export function Simulator() {
       danger: true,
       onChoose: selectedWire ? editor.removeSelectedWire : editor.removeSelected,
     }
-    if (selectedWire) return [[remove]]
+    const paste: MenuItem = {
+      label: text.paste,
+      icon: 'paste',
+      keys: 'Ctrl+V',
+      disabled: !clipboard.canPaste,
+      onChoose: () => clipboard.paste(menuAt ? viewport.toWorld(menuAt.x, menuAt.y) : undefined),
+    }
+    const edit: MenuItem[] = [
+      { label: text.cut, icon: 'cut', keys: 'Ctrl+X', onChoose: clipboard.cut },
+      { label: text.copy, icon: 'copy', keys: 'Ctrl+C', onChoose: clipboard.copy },
+      paste,
+    ]
+    if (selectedWire) return [edit, [remove]]
     if (selectedIds.length) {
       const hasCode = selected && boards.includes(selected) && !codeOpen
       return [
@@ -157,12 +174,16 @@ export function Simulator() {
           { label: text.rotate, icon: 'rotate', keys: 'R', onChoose: editor.rotateSelected },
           ...(selected && findPart(selected.type)?.flips ? [{ label: text.flip, icon: 'flip' as const, keys: 'F', onChoose: editor.flipSelected }] : []),
         ],
+        edit,
         [remove],
       ]
     }
     const { running, toggle } = simulation
     return [
-      [{ label: text.selectAll, icon: 'selectAll', keys: 'Ctrl+A', disabled: !circuit.parts.length && !circuit.wires.length, onChoose: selectAll }],
+      [
+        paste,
+        { label: text.selectAll, icon: 'selectAll', keys: 'Ctrl+A', disabled: !circuit.parts.length && !circuit.wires.length, onChoose: selectAll },
+      ],
       [
         { label: text.undo, icon: 'undo', keys: 'Ctrl+Z', disabled: !editor.canUndo, onChoose: editor.undo },
         { label: text.redo, icon: 'redo', keys: 'Ctrl+Y', disabled: !editor.canRedo, onChoose: editor.redo },
