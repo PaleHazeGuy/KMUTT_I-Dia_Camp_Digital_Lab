@@ -3,22 +3,27 @@ import { createContext, use, useEffect, useState, type ReactNode } from 'react'
 import { en, type UiText } from './en'
 import { th } from './th'
 
-const KEY = 'digital-lab-language'
+const KEY = 'digital-lab-lang'
 
 const UI_TEXT: Record<Language, UiText> = { en, th }
 
-const LanguageContext = createContext<{ language: Language; toggleLanguage: () => void }>({ language: 'th', toggleLanguage: () => {} })
+const LanguageContext = createContext<{ language: Language; toggleLanguage: () => void }>({ language: 'en', toggleLanguage: () => {} })
 
-/** Thai, until someone picks English in this browser. */
+/** English, until someone picks Thai in this browser. */
 export function LanguageProvider({ children }: { children: ReactNode }) {
-  const [language, setLanguage] = useState<Language>(() => (localStorage.getItem(KEY) === 'en' ? 'en' : 'th'))
+  const [language, setLanguage] = useState<Language>(() => (localStorage.getItem(KEY) === 'th' ? 'th' : 'en'))
 
   useEffect(() => {
     document.documentElement.lang = language
-    localStorage.setItem(KEY, language)
   }, [language])
 
-  return <LanguageContext value={{ language, toggleLanguage: () => setLanguage(language === 'th' ? 'en' : 'th') }}>{children}</LanguageContext>
+  const toggleLanguage = () => {
+    const next = language === 'th' ? 'en' : 'th'
+    setLanguage(next)
+    localStorage.setItem(KEY, next)
+  }
+
+  return <LanguageContext value={{ language, toggleLanguage }}>{children}</LanguageContext>
 }
 
 export const useLanguage = () => use(LanguageContext).language
