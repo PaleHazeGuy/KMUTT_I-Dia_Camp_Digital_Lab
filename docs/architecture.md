@@ -4,7 +4,9 @@ There are three web apps. `simulation` is the simulator on its own, for anyone t
 
 The simulator is built once in `packages/simulator-ui`, so `simulation` and `student` always match.
 
+- `packages/parts` holds each part's SVG, pins and settings. The UI reads these, so adding a part needs no UI change.
 - `packages/simulator` never imports React or app code, so it can be tested on its own.
+- Text the user sees is never written inside a component. UI text is in `packages/simulator-ui/src/i18n`, and each part's text is in its own `text.ts`.
 - Apps can import packages. Packages never import apps, and apps never import each other.
 - Anything that only works on a camp PC stays in `apps/desktop` or `installer`.
 - Class data (progress, polls, staff calls) goes through `backend`. Apps never touch the Google Sheet directly.

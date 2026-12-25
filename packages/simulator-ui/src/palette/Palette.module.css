@@ -1,0 +1,35 @@
+.item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 12px 10px 10px;
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--fill);
+  color: var(--text);
+  font: inherit;
+  font-weight: 550;
+  cursor: grab;
+  transition:
+    background 0.15s,
+    transform 0.15s;
+}
+
+.item:hover {
+  background: var(--fill-hover);
+}
+
+.item:active {
+  transform: scale(0.97);
+}
+
+.item:focus-visible {
+  outline: 3px solid var(--accent);
+}
+
+.drawing {
+  width: 100%;
+  height: 76px;
+  pointer-events: none;
+}

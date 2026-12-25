@@ -1,0 +1,84 @@
+.layout {
+  position: relative;
+  height: 100%;
+  overflow: hidden;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/* Typing fields still need it */
+.layout :is(input, textarea) {
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+.toolbar {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  left: 14px;
+  /* The canvas can still be dragged between the groups */
+  pointer-events: none;
+}
+
+.palette,
+.inspector {
+  position: absolute;
+  top: 80px;
+  max-height: calc(100% - 94px);
+  display: flex;
+}
+
+.palette {
+  left: 14px;
+  width: 180px;
+}
+
+.inspector {
+  right: 14px;
+  width: 240px;
+  animation: appear 0.18s ease-out;
+}
+
+.palette > *,
+.inspector > * {
+  flex: 1;
+}
+
+.empty {
+  position: absolute;
+  inset: 44% 0 auto;
+  color: var(--muted);
+  text-align: center;
+  pointer-events: none;
+}
+
+.empty h2 {
+  margin: 0 0 6px;
+  color: var(--text);
+  font-size: 1.75rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.empty p {
+  margin: 0;
+  font-size: 1.0625rem;
+}
+
+@media (max-width: 720px) {
+  .palette {
+    width: 142px;
+  }
+
+  .empty {
+    inset: 44% 14px auto 170px;
+  }
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}

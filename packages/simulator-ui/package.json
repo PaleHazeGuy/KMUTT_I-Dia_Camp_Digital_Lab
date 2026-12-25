@@ -8,8 +8,10 @@
     "typecheck": "tsc -p ."
   },
   "dependencies": {
+    "@digital-lab/parts": "*",
     "@digital-lab/shared": "*",
-    "@digital-lab/simulator": "*"
+    "@digital-lab/simulator": "*",
+    "@fontsource-variable/inter": "^6.0.0"
   },
   "peerDependencies": {
     "react": "^19.0.0"

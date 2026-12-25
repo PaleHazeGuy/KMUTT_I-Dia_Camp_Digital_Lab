@@ -1,0 +1,27 @@
+# Parts
+
+Every electronic part has its own folder in `src/`, holding its SVG and its definition.
+
+```
+src/
+  led/
+    index.ts    pins, size, settings
+    text.ts     every word the user sees, by language
+    led.svg     drawing
+  registry.ts   list of all parts
+```
+
+## Add a part
+
+1. Copy `src/led/` and rename it, for example `src/buzzer/`.
+2. Put your SVG in the folder. It needs:
+   - a `viewBox` on the `<svg>` tag
+   - a `data-component` on the `<svg>` tag that no other part uses
+   - a `<circle>` or `<rect>` with `data-terminal="name"` at the tip of each leg
+   - gradient ids that no other part uses, such as `buzzer-body`
+3. Edit `index.ts`. Each pin must match a `data-terminal`. Pick a `scale` so that legs meant for a breadboard end up a multiple of 16 apart.
+4. Edit `text.ts` with the name of the part, its pins and its settings.
+5. Add the part to the list in `src/registry.ts`.
+6. Run `npm test` and `npm run dev:simulation`.
+
+The parts list, canvas and settings panel read the definition, so there is nothing to change in them. For a part with settings, look at `src/battery/` or `src/slide-switch/`.

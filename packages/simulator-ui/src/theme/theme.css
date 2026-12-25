@@ -1,0 +1,83 @@
+@import '@fontsource-variable/inter';
+
+/* Each color means one thing: accent = main action, selected = selected part, hint = tutorials, correct and wrong = feedback. */
+:root {
+  --canvas: #f5f5f7;
+  --grid-dot: #d2d2d9;
+  --surface: #ffffff;
+  --fill: #f0f0f3;
+  --fill-hover: #e5e5ea;
+  --thumb: #ffffff;
+  --text: #1d1d1f;
+  --muted: #636368;
+  --accent: #0071e3;
+  --selected: #0a84ff;
+  --selected-fill: rgb(10 132 255 / 10%);
+  --hint: #ffc94d;
+  --correct: #2e9e5b;
+  --wrong: #d64545;
+  --wrong-text: #c02f2f;
+  --shadow: 0 0 0 1px rgb(0 0 0 / 4%), 0 6px 24px rgb(0 0 0 / 9%);
+  --radius: 12px;
+  /* The panel radius minus its padding gives the radius of what is inside */
+  --radius-large: 26px;
+  --font: 'Inter Variable', system-ui, sans-serif;
+  color-scheme: light;
+}
+
+/* The canvas is lighter than the panels so dark parts and black wires still show. */
+:root[data-theme='dark'] {
+  --canvas: #3c3d41;
+  --grid-dot: #595a60;
+  --surface: #232326;
+  --fill: #343438;
+  --fill-hover: #434348;
+  --thumb: #5e5e64;
+  --text: #f5f5f7;
+  --muted: #b0b0b6;
+  --accent: #2997ff;
+  --selected: #2997ff;
+  --selected-fill: rgb(41 151 255 / 18%);
+  --hint: #ffd26a;
+  --correct: #62cf8c;
+  --wrong: #ff8a80;
+  --wrong-text: #ff9d94;
+  --shadow: 0 0 0 1px rgb(255 255 255 / 6%), 0 6px 24px rgb(0 0 0 / 30%);
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  font: 0.9375rem/1.4 var(--font);
+  color: var(--text);
+  background: var(--canvas);
+}
+
+@media (prefers-contrast: more) {
+  :root {
+    --muted: var(--text);
+    --shadow: 0 0 0 2px var(--text);
+  }
+
+  :root[data-theme='dark'] {
+    --muted: var(--text);
+    --shadow: 0 0 0 2px var(--text);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
+  }
+}

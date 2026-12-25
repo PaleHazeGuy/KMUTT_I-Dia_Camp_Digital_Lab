@@ -1,0 +1,48 @@
+import type { ReactNode } from 'react'
+
+// Our own drawings. Apple's SF Symbols may only be used in apps for Apple devices.
+const ICONS = {
+  home: (
+    <>
+      <path d="M3 11.6 11 4.4a1.5 1.5 0 0 1 2 0l8 7.2" />
+      <path d="M5.5 9.8v8.7A1.5 1.5 0 0 0 7 20h10a1.5 1.5 0 0 0 1.5-1.5V9.8" />
+      <path d="M9.8 20v-5a1 1 0 0 1 1-1h2.4a1 1 0 0 1 1 1v5" />
+    </>
+  ),
+  undo: <path d="M8 4 3.5 8.5 8 13M4 8.5h10.5a5.5 5.5 0 0 1 0 11H10" />,
+  redo: <path d="m16 4 4.5 4.5L16 13M20 8.5H9.5a5.5 5.5 0 0 0 0 11H14" />,
+  rotate: <path d="M12 2.5 15 5.5 12 8.5M15 5.5h-3a7.5 7.5 0 1 0 7.5 7.5" />,
+  trash: (
+    <>
+      <path d="M4 6.5h16M9 6.5V5a1.5 1.5 0 0 1 1.5-1.5h3A1.5 1.5 0 0 1 15 5v1.5" />
+      <path d="m5.8 6.5.8 12.1A2 2 0 0 0 8.6 20.5h6.8a2 2 0 0 0 2-1.9l.8-12.1M10 10.5l.2 6M14 10.5l-.2 6" />
+    </>
+  ),
+  minus: <path d="M5 12h14" />,
+  plus: <path d="M5 12h14M12 5v14" />,
+  sun: (
+    <>
+      <circle cx="12" cy="12" r="4.2" />
+      <path d="M12 2.5v1.5M12 20v1.5M2.5 12H4M20 12h1.5M5.3 5.3l1 1M17.7 17.7l1 1M5.3 18.7l1-1M17.7 6.3l1-1" />
+    </>
+  ),
+  moon: <path d="M20.3 14.2A8.5 8.5 0 0 1 9.8 3.7a.5.5 0 0 0-.7-.6 9.3 9.3 0 1 0 11.8 11.8.5.5 0 0 0-.6-.7Z" />,
+} satisfies Record<string, ReactNode>
+
+export function Icon({ name }: { name: keyof typeof ICONS }) {
+  return (
+    <svg
+      width="21"
+      height="21"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden
+    >
+      {ICONS[name]}
+    </svg>
+  )
+}

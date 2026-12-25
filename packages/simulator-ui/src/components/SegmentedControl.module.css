@@ -1,0 +1,56 @@
+.field {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.legend {
+  margin: 0 4px 6px;
+  padding: 0;
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
+.track {
+  display: grid;
+  grid-auto-columns: 1fr;
+  grid-auto-flow: column;
+  padding: 3px;
+  border-radius: var(--radius);
+  background: var(--fill);
+}
+
+.segment {
+  position: relative;
+  cursor: pointer;
+}
+
+.segment input {
+  position: absolute;
+  opacity: 0;
+}
+
+.segment span {
+  display: grid;
+  place-items: center;
+  min-height: 38px;
+  padding: 4px 6px;
+  border-radius: calc(var(--radius) - 3px);
+  text-align: center;
+  transition: background 0.15s;
+}
+
+.segment:hover input:not(:checked) + span {
+  background: var(--fill-hover);
+}
+
+.segment input:checked + span {
+  background: var(--thumb);
+  box-shadow: 0 1px 4px rgb(0 0 0 / 14%);
+  font-weight: 600;
+}
+
+.segment input:focus-visible + span {
+  outline: 3px solid var(--accent);
+}

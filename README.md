@@ -10,6 +10,7 @@ A beginner-friendly Arduino lab for I-DIA Camp: build a circuit in the browser, 
 | `apps/student` | Camp student app: the simulator plus slides, polls and staff calls |
 | `apps/teacher` | Staff web app: slides, polls, progress, staff calls. Hosted on GitHub Pages |
 | `apps/desktop` | Windows app that wraps the student app for camp PCs (planned) |
+| `packages/parts` | Electronic parts: one folder each, with its SVG. [How to add one](packages/parts/README.md) |
 | `packages/simulator` | Circuit and Arduino simulation, no UI |
 | `packages/simulator-ui` | Simulator screen, used by `simulation` and `student` |
 | `packages/shared` | Types and constants used by more than one app |
