@@ -186,9 +186,13 @@ export function Simulator() {
           <WiringHint pinTaken={wiring.draft.pinTaken} onCancel={wiring.cancel} />
         </div>
       )}
-      {!wiring.draft && (simulation.hasShort || simulation.hasBurnt) && (
+      {!wiring.draft && (simulation.hasShort || simulation.burntPart) && (
         <div className={styles.hint}>
-          <SimulationWarning hasShort={simulation.hasShort} onReplace={simulation.replaceBurnt} />
+          <SimulationWarning
+            hasShort={simulation.hasShort}
+            burntPart={simulation.burntPart}
+            onReplace={simulation.replaceBurnt}
+          />
         </div>
       )}
       {spawned && <SpawnedPart part={spawned} view={viewport.view} />}

@@ -1,0 +1,14 @@
+/* Uses translate, not transform, so a rotated part and its plugs move the same way */
+.shaking {
+  animation: shake 0.12s linear infinite;
+}
+
+@keyframes shake {
+  25% {
+    translate: -2px 1px;
+  }
+
+  75% {
+    translate: 2px -1px;
+  }
+}

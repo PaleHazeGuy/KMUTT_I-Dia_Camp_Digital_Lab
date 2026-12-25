@@ -1,10 +1,16 @@
 import { contactsOf, electricsOf, findPart } from '@digital-lab/parts'
-import { solve, type Circuit, type Currents } from '@digital-lab/simulator'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { findShortSpot, solve, type Circuit, type CircuitPart, type Currents } from '@digital-lab/simulator'
+import { useCallback, useEffect, useMemo, useState, type Dispatch, type SetStateAction } from 'react'
 
-/** Long enough to see the LED light up before it burns out. */
+/** Long enough to see what is going on before it breaks. */
 const BURN_DELAY = 700
+const BLOW_UP_DELAY = 1300
 const NO_CURRENT: Currents = { parts: {}, wires: {}, strips: [] }
+
+const isSource = (part: CircuitPart) => findPart(part.type)?.limit?.then === 'shorts'
+
+const overloaded = (circuit: Circuit, currents: Currents) =>
+  circuit.parts.filter(({ id, type }) => Math.abs(currents.parts[id] ?? 0) > (findPart(type)?.limit?.amps ?? Infinity))
 
 export function useSimulation(circuit: Circuit) {
   const [running, setRunning] = useState(false)
@@ -17,31 +23,54 @@ export function useSimulation(circuit: Circuit) {
     },
     [running, burnt],
   )
-  const currents = useMemo(() => simulate(circuit), [simulate, circuit])
 
-  const overloaded = (then: 'burns' | 'shorts') =>
-    circuit.parts.filter(({ id, type }) => {
-      const limit = findPart(type)?.limit
-      return limit?.then === then && Math.abs(currents.parts[id] ?? 0) > limit.amps
-    })
+  /** Also finds the short when it already blew up the battery, so you can see what to fix. */
+  const findShort = useCallback(
+    (circuit: Circuit) => {
+      if (!running) return null
+      const contacts = contactsOf(circuit.parts)
+      const works = (part: CircuitPart) => isSource(part) || !burnt.includes(part.id)
+      const currents = solve(circuit, (part) => (works(part) ? electricsOf(part) : []), contacts)
+      for (const source of overloaded(circuit, currents).filter(isSource)) {
+        const supply = electricsOf(source).find((element) => element.kind === 'battery')
+        if (!supply) continue
+        const [plus, minus] = [supply.plus, supply.minus].map((pin) => ({ partId: source.id, pin }))
+        const spot = findShortSpot(circuit, currents, contacts, plus, minus)
+        if (spot) return spot
+      }
+      return null
+    },
+    [running, burnt],
+  )
 
-  const burning = overloaded('burns').map(({ id }) => id).join(' ')
-  useEffect(() => {
-    if (!burning) return
-    const timer = setTimeout(() => setBurnt((old) => [...old, ...burning.split(' ')]), BURN_DELAY)
-    return () => clearTimeout(timer)
-  }, [burning])
+  const tooMuch = useMemo(() => overloaded(circuit, simulate(circuit)), [simulate, circuit])
+  const hasShort = useMemo(() => !!findShort(circuit), [findShort, circuit])
+
+  useBreaking(tooMuch.filter((part) => !isSource(part)), BURN_DELAY, setBurnt)
+  useBreaking(tooMuch.filter(isSource), BLOW_UP_DELAY, setBurnt)
 
   return {
     running,
     simulate,
+    findShort,
+    hasShort,
     burnt,
-    hasBurnt: circuit.parts.some(({ id }) => burnt.includes(id)),
-    hasShort: overloaded('shorts').length > 0,
+    /** Power sources that are about to blow up. */
+    shaking: tooMuch.filter(isSource).map(({ id }) => id),
+    burntPart: circuit.parts.find(({ id }) => burnt.includes(id)) ?? null,
     toggle() {
       setRunning(!running)
       setBurnt([])
     },
     replaceBurnt: () => setBurnt([]),
   }
+}
+
+function useBreaking(parts: CircuitPart[], delay: number, setBurnt: Dispatch<SetStateAction<string[]>>) {
+  const ids = parts.map(({ id }) => id).join(' ')
+  useEffect(() => {
+    if (!ids) return
+    const timer = setTimeout(() => setBurnt((old) => [...old, ...ids.split(' ')]), delay)
+    return () => clearTimeout(timer)
+  }, [ids, delay, setBurnt])
 }

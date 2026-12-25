@@ -86,6 +86,10 @@
   pointer-events: none;
 }
 
+.blownUp {
+  filter: brightness(0.4) saturate(0.35);
+}
+
 .strip {
   fill: none;
   stroke: #a9b8bd;

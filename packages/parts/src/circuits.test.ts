@@ -1,9 +1,9 @@
-import { solve, type Circuit, type CircuitPart, type Wire } from '@digital-lab/simulator'
+import { findShortSpot, solve, type Circuit, type CircuitPart, type Wire } from '@digital-lab/simulator'
 import { describe, expect, test } from 'vitest'
 import { contactsOf, electricsOf, findPart, GRID, placePins, withPluggedIn } from '.'
 
 /** Parts as `id: [type, settings]`, wires as `'battery.positive led.anode'`. */
-function run(parts: Record<string, [string, Record<string, string>?]>, wires: string[]) {
+function build(parts: Record<string, [string, Record<string, string>?]>, wires: string[]) {
   const pinRef = (text: string) => {
     const [partId, pin] = text.split('.')
     return { partId, pin }
@@ -15,8 +15,10 @@ function run(parts: Record<string, [string, Record<string, string>?]>, wires: st
       return { id: String(index), from, to, corners: [], color: 'red' }
     }),
   }
-  return solve(circuit, electricsOf)
+  return circuit
 }
+
+const run = (...circuit: Parameters<typeof build>) => solve(build(...circuit), electricsOf)
 
 const currents = (...circuit: Parameters<typeof run>) => run(...circuit).parts
 
@@ -165,4 +167,25 @@ test('current runs along a strip of the breadboard, only between the holes in us
   expect(strips).toHaveLength(1)
   expect(strips[0]).toMatchObject({ partId: 'board', from: 'j3', to: 'f3' })
   expect(strips[0].amps).toBeCloseTo(3 / 220.3)
+})
+
+test('finds the place that causes a short circuit', () => {
+  const spot = (wires: string[]) => {
+    const circuit = build({ battery: twoCells, board: ['breadboard'], switch: ['slide-switch', { position: 'left' }] }, wires)
+    const [plus, minus] = ['positive', 'negative'].map((pin) => ({ partId: 'battery', pin }))
+    return findShortSpot(circuit, solve(circuit, electricsOf), [], plus, minus)
+  }
+  expect(spot(['battery.positive battery.negative'])).toEqual({ wireId: '0' })
+  // Both wires in the same row
+  expect(spot(['battery.positive board.a1', 'battery.negative board.d1'])).toMatchObject({ from: 'd1', to: 'a1' })
+  // A jumper between the rails
+  expect(
+    spot([
+      'battery.positive board.top-positive-1',
+      'battery.negative board.top-negative-1',
+      'board.top-positive-5 board.top-negative-5',
+    ]),
+  ).toEqual({ wireId: '2' })
+  expect(spot(['battery.positive switch.COM', 'switch.L battery.negative'])).toMatchObject({ partId: 'switch' })
+  expect(spot(['battery.positive switch.COM', 'switch.R battery.negative'])).toBeNull()
 })

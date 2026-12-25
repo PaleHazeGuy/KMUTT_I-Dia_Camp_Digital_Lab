@@ -40,3 +40,14 @@ export function closestSegment(points: Point[], at: Point) {
   }
   return best
 }
+
+/** The point halfway along a line with corners. */
+export function middleOf(points: Point[]): Point {
+  const lengths = points.slice(1).map((point, index) => Math.hypot(point.x - points[index].x, point.y - points[index].y))
+  let left = lengths.reduce((sum, length) => sum + length, 0) / 2
+  const index = lengths.findIndex((length) => (left -= length) <= 0)
+  if (index < 0) return points[0]
+  const [a, b] = [points[index], points[index + 1]]
+  const part = lengths[index] ? (left + lengths[index]) / lengths[index] : 0
+  return { x: a.x + (b.x - a.x) * part, y: a.y + (b.y - a.y) * part }
+}

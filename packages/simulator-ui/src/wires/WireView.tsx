@@ -1,6 +1,7 @@
 import type { LooseEnd, WireColor } from '@digital-lab/simulator'
 import type { Point } from '@digital-lab/parts'
 import type { PointerEvent } from 'react'
+import shake from '../canvas/Shake.module.css'
 import { WIRE_FILL, WIRE_LIGHT, WIRE_SHADE } from './colors'
 import { Electrons } from './Electrons'
 import { Plug } from './Plug'
@@ -24,6 +25,8 @@ interface Props {
   /** Amps from one end to the other. */
   current: number
   selected: boolean
+  /** Ends that are plugged into something that is about to blow up. */
+  shaking: { from: boolean; to: boolean }
   /** Show the handles for moving its bends. */
   editable: boolean
   piece: WirePiece | null
@@ -33,7 +36,7 @@ interface Props {
   onFocus: () => void
 }
 
-export function WireView({ id, label, from, to, corners, color, current, selected, editable, piece, ...on }: Props) {
+export function WireView({ id, label, from, to, corners, color, current, selected, shaking, editable, piece, ...on }: Props) {
   const points = [wireStart(from), ...corners, wireStart(to)]
   const path = wirePath([wireExit(from), ...points, wireExit(to)])
   return (
@@ -54,12 +57,15 @@ export function WireView({ id, label, from, to, corners, color, current, selecte
         <WireStroke path={path} color={color} />
         <Electrons path={path} current={current} />
       </g>
-      <g className={styles.plug} onPointerDown={(event) => on.onPlugDown(event, 'from')}>
-        <Plug pin={from} color={color} />
-      </g>
-      <g className={styles.plug} onPointerDown={(event) => on.onPlugDown(event, 'to')}>
-        <Plug pin={to} color={color} />
-      </g>
+      {(['from', 'to'] as const).map((end) => (
+        <g
+          key={end}
+          className={shaking[end] ? `${styles.plug} ${shake.shaking}` : styles.plug}
+          onPointerDown={(event) => on.onPlugDown(event, end)}
+        >
+          <Plug pin={end === 'from' ? from : to} color={color} />
+        </g>
+      ))}
       {editable &&
         corners.map((corner, index) => (
           <circle

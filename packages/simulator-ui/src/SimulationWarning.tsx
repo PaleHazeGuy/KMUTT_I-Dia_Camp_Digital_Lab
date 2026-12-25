@@ -1,18 +1,32 @@
+import { findPart } from '@digital-lab/parts'
+import type { CircuitPart } from '@digital-lab/simulator'
 import { Button } from './components/Button'
 import { Icon } from './components/Icon'
 import { Legend } from './components/Legend'
-import { useText } from './i18n'
+import { useLanguage, useText } from './i18n'
 import styles from './Simulator.module.css'
 
-export function SimulationWarning({ hasShort, onReplace }: { hasShort: boolean; onReplace: () => void }) {
+interface Props {
+  hasShort: boolean
+  burntPart: CircuitPart | null
+  onReplace: () => void
+}
+
+export function SimulationWarning({ hasShort, burntPart, onReplace }: Props) {
   const text = useText()
+  const language = useLanguage()
+  const definition = burntPart && findPart(burntPart.type)
+  if (!hasShort && !definition) return null
+  const name = definition?.text[language].name ?? ''
+  const broken = definition?.limit?.then === 'shorts' ? text.blewUp(name) : text.burntOut(name)
   return (
     <Legend>
       <span className={styles.warning}>
         <Icon name="warning" />
       </span>
-      {hasShort ? text.shortCircuit : text.burntOut}
-      {!hasShort && <Button onClick={onReplace}>{text.replaceBurnt}</Button>}
+      {hasShort ? text.shortCircuit : broken}
+      {/* A new battery would only blow up again while the short is still there */}
+      {!hasShort && <Button onClick={onReplace}>{text.replaceBurnt(name)}</Button>}
     </Legend>
   )
 }

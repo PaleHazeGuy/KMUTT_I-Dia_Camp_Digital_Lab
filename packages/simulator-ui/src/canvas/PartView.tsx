@@ -4,12 +4,15 @@ import type { PointerEvent } from 'react'
 import { useLanguage } from '../i18n'
 import styles from './Canvas.module.css'
 import { PartDrawing } from './PartDrawing'
+import shake from './Shake.module.css'
 
 interface Props {
   part: CircuitPart
   definition: PartDefinition
   /** Got too much current. */
   burnt?: boolean
+  /** About to blow up. */
+  shaking?: boolean
   /** Amps going through the part. */
   current: number
   selected: boolean
@@ -26,14 +29,14 @@ interface Props {
   onFocusPin: (pin: string | null) => void
 }
 
-export function PartView({ part, definition, burnt, current, selected, pressable, showPins, activePin, ...on }: Props) {
+export function PartView({ part, definition, burnt, shaking, current, selected, pressable, showPins, activePin, ...on }: Props) {
   const text = definition.text[useLanguage()]
   const { box, pins } = layoutOf(definition, part.settings)
   const hasHoles = definition.contact === 'female'
   const joined = hasHoles && activePin && definition.electrics(part.settings).find((it) => it.kind === 'join' && it.pins.includes(activePin))
   return (
     <g
-      className={`${styles.part} ${selected ? styles.selected : ''} ${showPins ? styles.showPins : ''} ${pressable ? styles.pressable : ''}`}
+      className={`${styles.part} ${selected ? styles.selected : ''} ${showPins ? styles.showPins : ''} ${pressable ? styles.pressable : ''} ${shaking ? shake.shaking : ''}`}
       transform={`translate(${part.x} ${part.y}) rotate(${part.rotation * 90})`}
       data-part={part.id}
       role="group"
@@ -48,14 +51,16 @@ export function PartView({ part, definition, burnt, current, selected, pressable
       }}
     >
       <rect className={styles.outline} {...box} rx={6} />
-      <PartDrawing
-        className={styles.drawing}
-        definition={definition}
-        settings={part.settings}
-        data-burnt={burnt}
-        style={definition.live?.(current)}
-        {...box}
-      />
+      <g className={burnt && definition.limit?.then === 'shorts' ? styles.blownUp : undefined}>
+        <PartDrawing
+          className={styles.drawing}
+          definition={definition}
+          settings={part.settings}
+          data-burnt={burnt}
+          style={definition.live?.(current)}
+          {...box}
+        />
+      </g>
       {joined && joined.kind === 'join' && (
         <path
           className={styles.joined}

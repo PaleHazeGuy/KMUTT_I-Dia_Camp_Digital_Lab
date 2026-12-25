@@ -1,5 +1,6 @@
 import { boundsOf, contactsOf, findPart, GRID, snap, withPluggedIn, type Point } from '@digital-lab/parts'
 import {
+  isPlugged,
   movePlug,
   moveTogether,
   samePin,
@@ -18,11 +19,13 @@ import { MalePlug, Plug } from '../wires/Plug'
 import { findPin, pinsOf, placeEnd, wireExit, wireStart, type CanvasPin } from '../wires/plugs'
 import type { useSimulation } from '../useSimulation'
 import type { Wiring } from '../wires/useWiring'
-import { closestSegment, wirePath } from '../wires/wirePath'
+import { closestSegment, middleOf, wirePath } from '../wires/wirePath'
 import { WireStroke, WireView, type WirePiece } from '../wires/WireView'
+import { Boom } from './Boom'
 import styles from './Canvas.module.css'
 import { PartView } from './PartView'
 import { PinTip } from './PinTip'
+import { ShortMarker } from './ShortMarker'
 import { StripFlow } from './StripFlow'
 import type { Viewport } from './useViewport'
 
@@ -99,8 +102,9 @@ export function Canvas({ circuit, spawned, simulation, selectedIds, selectedPiec
     if (preview?.kind === 'move') return moveTogether(circuit, withPluggedIn(circuit.parts, preview.ids), preview.by)
     return circuit
   }, [circuit, preview])
-  const { running, simulate, burnt } = simulation
+  const { running, simulate, findShort, burnt, shaking } = simulation
   const currents = useMemo(() => simulate(shown), [simulate, shown])
+  const short = useMemo(() => findShort(shown), [findShort, shown])
 
   // Boards go under the parts that are plugged into them
   const hasHoles = (part: CircuitPart) => findPart(part.type)?.contact === 'female'
@@ -327,6 +331,20 @@ export function Canvas({ circuit, spawned, simulation, selectedIds, selectedPiec
   const draftColor = draft ? wireColor(draft.from, target?.ref) : 'green'
   const looseEnd = pointer && snapCorner(pointer)
 
+  const placeShort = () => {
+    if (!short) return null
+    if (!('wireId' in short)) {
+      const ends = [short.from, short.to].flatMap((pin) => findPin(pins, { partId: short.partId, pin }) ?? [])
+      return ends.length === 2 ? middleOf(ends) : null
+    }
+    const wire = shown.wires.find(({ id }) => id === short.wireId)
+    const [from, to] = [wire && placeEnd(pins, wire.from), wire && placeEnd(pins, wire.to)]
+    if (!wire || !from || !to) return null
+    const corners = preview?.kind === 'wire' && preview.id === wire.id ? preview.corners : wire.corners
+    return middleOf([wireExit(from), wireStart(from), ...corners, wireStart(to), wireExit(to)])
+  }
+  const shortAt = placeShort()
+
   // Show which holes the legs would go into
   const carried = spawned ? [spawned.id] : preview?.kind === 'move' ? preview.ids : []
   const landing = carried.length
@@ -339,6 +357,8 @@ export function Canvas({ circuit, spawned, simulation, selectedIds, selectedPiec
   const tipPart = tipPin && parts.find((part) => part.id === tipPin.ref.partId)
   const tipDefinition = tipPart && findPart(tipPart.type)
 
+  const isShaking = (end: WireEnd) => isPlugged(end) && shaking.includes(end.partId)
+
   const drawPart = (part: CircuitPart) => {
     const definition = findPart(part.type)
     if (!definition) return null
@@ -348,6 +368,7 @@ export function Canvas({ circuit, spawned, simulation, selectedIds, selectedPiec
         part={part}
         definition={definition}
         burnt={burnt.includes(part.id)}
+        shaking={shaking.includes(part.id)}
         current={currents.parts[part.id] ?? 0}
         selected={highlighted.includes(part.id)}
         pressable={running && !!definition.press}
@@ -411,6 +432,7 @@ export function Canvas({ circuit, spawned, simulation, selectedIds, selectedPiec
               color={wire.color}
               current={currents.wires[wire.id] ?? 0}
               selected={highlighted.includes(wire.id)}
+              shaking={{ from: isShaking(wire.from), to: isShaking(wire.to) }}
               editable={wire.id === onlyId}
               piece={wire.id === onlyId && wire.corners.length ? selectedPiece : null}
               onWireDown={(event) => pressWire(event, wire, from, to)}
@@ -435,6 +457,14 @@ export function Canvas({ circuit, spawned, simulation, selectedIds, selectedPiec
             {target ? <Plug pin={target} color={draftColor} /> : looseEnd && <MalePlug at={looseEnd} color={draftColor} />}
           </g>
         )}
+        {parts.map((part) => {
+          const definition = findPart(part.type)
+          if (definition?.limit?.then !== 'shorts' || !burnt.includes(part.id)) return null
+          const { left, top, right, bottom } = boundsOf(definition, part.settings, part)
+          const size = Math.min(right - left, bottom - top) * 1.1
+          return <Boom key={part.id} at={{ x: (left + right) / 2, y: (top + bottom) / 2 }} size={size} />
+        })}
+        {shortAt && <ShortMarker at={shortAt} zoom={view.zoom} />}
         {preview?.kind === 'box' && (
           <rect
             className={styles.box}
