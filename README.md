@@ -1,0 +1,33 @@
+# KMUTT I-DIA Camp Digital Lab
+
+A beginner-friendly Arduino lab for I-DIA Camp: build a circuit in the browser, simulate it, then run the same code on a real board.
+
+## Layout
+
+| Path | What it is |
+| --- | --- |
+| `apps/simulation` | Standalone simulator, works without a class. Hosted on GitHub Pages |
+| `apps/student` | Camp student app: the simulator plus slides, polls and staff calls |
+| `apps/teacher` | Staff web app: slides, polls, progress, staff calls. Hosted on GitHub Pages |
+| `apps/desktop` | Windows app that wraps the student app for camp PCs (planned) |
+| `packages/simulator` | Circuit and Arduino simulation, no UI |
+| `packages/simulator-ui` | Simulator screen, used by `simulation` and `student` |
+| `packages/shared` | Types and constants used by more than one app |
+| `backend` | Google Apps Script in front of the Google Sheet (planned) |
+| `installer` | Camp PC install and uninstall (planned) |
+| `docs` | Architecture and contributing notes |
+
+## Run it
+
+Needs Node 24.
+
+```sh
+npm install
+npm run dev:simulation   # http://localhost:5175
+npm run dev:student      # http://localhost:5173
+npm run dev:teacher      # http://localhost:5174
+```
+
+Before committing, run `npm run typecheck`, `npm test` and `npm run build`.
+
+See [docs/architecture.md](docs/architecture.md) and [docs/contributing.md](docs/contributing.md).

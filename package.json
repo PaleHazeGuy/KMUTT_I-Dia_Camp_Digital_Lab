@@ -1,0 +1,27 @@
+{
+  "name": "idia-camp-digital-lab",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "apps/simulation",
+    "apps/student",
+    "apps/teacher",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev:simulation": "npm run dev -w @digital-lab/simulation",
+    "dev:student": "npm run dev -w @digital-lab/student",
+    "dev:teacher": "npm run dev -w @digital-lab/teacher",
+    "build": "npm run build --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.4.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
+  }
+}

@@ -1,0 +1,23 @@
+# Architecture
+
+There are three web apps. `simulation` is the simulator on its own, for anyone to use at home. `student` is the camp version, which camp PCs run inside the desktop app. `teacher` is for staff.
+
+The simulator is built once in `packages/simulator-ui`, so `simulation` and `student` always match.
+
+- `packages/simulator` never imports React or app code, so it can be tested on its own.
+- Apps can import packages. Packages never import apps, and apps never import each other.
+- Anything that only works on a camp PC stays in `apps/desktop` or `installer`.
+- Class data (progress, polls, staff calls) goes through `backend`. Apps never touch the Google Sheet directly.
+
+## Camp PC removal
+
+The uninstaller is separate from the desktop app. Staff set a value in the sheet, and each PC checks it at startup and while running, then uninstalls itself. See [installer](../installer/README.md).
+
+## Hosting
+
+GitHub Pages serves one site for this repo, with both apps in it:
+
+- `/` is `apps/simulation`
+- `/teacher/` is `apps/teacher`
+
+The Pages workflow is started by hand from the Actions tab. Everything on the site is public, including the teacher page, so staff access has to be checked in `backend`. A password in the frontend can be read by anyone.
