@@ -1,4 +1,4 @@
-import type { Circuit, CircuitPart, PinRef } from '../circuit/circuit'
+import { isPlugged, type Circuit, type CircuitPart, type PinRef } from '../circuit/circuit'
 
 /** How a part behaves electrically. Pins are pin ids of that part. */
 export type Element =
@@ -31,7 +31,7 @@ export function solve(circuit: Circuit, elementsOf: (part: CircuitPart) => Eleme
   const key = ({ partId, pin }: PinRef) => `${partId} ${pin}`
   const elements = circuit.parts.flatMap((part) => elementsOf(part).map((element) => ({ partId: part.id, element })))
 
-  for (const wire of circuit.wires) joined.merge(key(wire.from), key(wire.to))
+  for (const { from, to } of circuit.wires) if (isPlugged(from) && isPlugged(to)) joined.merge(key(from), key(to))
   for (const { partId, element } of elements)
     if (element.kind === 'join') joined.merge(key({ partId, pin: element.a }), key({ partId, pin: element.b }))
 

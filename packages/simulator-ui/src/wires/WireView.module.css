@@ -45,6 +45,10 @@
   stroke-width: 9;
 }
 
+.plug {
+  cursor: grab;
+}
+
 .corner {
   fill: #fff;
   stroke: var(--selected);

@@ -1,9 +1,9 @@
-import type { WireColor } from '@digital-lab/simulator'
+import type { LooseEnd, WireColor } from '@digital-lab/simulator'
 import type { Point } from '@digital-lab/parts'
 import type { PointerEvent } from 'react'
 import { WIRE_FILL, WIRE_LIGHT, WIRE_SHADE } from './colors'
 import { Plug } from './Plug'
-import { wireExit, wireStart, type CanvasPin } from './plugs'
+import { wireExit, wireStart } from './plugs'
 import { wirePath } from './wirePath'
 import styles from './WireView.module.css'
 
@@ -16,14 +16,14 @@ export interface WirePiece {
 interface Props {
   id: string
   label: string
-  from: CanvasPin
-  to: CanvasPin
+  from: LooseEnd
+  to: LooseEnd
   corners: Point[]
   color: WireColor
   selected: boolean
   piece: WirePiece | null
   onWireDown: (event: PointerEvent) => void
-  onPlugDown: (event: PointerEvent) => void
+  onPlugDown: (event: PointerEvent, end: 'from' | 'to') => void
   onCornerDown: (event: PointerEvent, index: number) => void
   onFocus: () => void
 }
@@ -48,8 +48,10 @@ export function WireView({ id, label, from, to, corners, color, selected, piece,
         )}
         <WireStroke path={path} color={color} />
       </g>
-      <g onPointerDown={on.onPlugDown}>
+      <g className={styles.plug} onPointerDown={(event) => on.onPlugDown(event, 'from')}>
         <Plug pin={from} color={color} />
+      </g>
+      <g className={styles.plug} onPointerDown={(event) => on.onPlugDown(event, 'to')}>
         <Plug pin={to} color={color} />
       </g>
       {selected &&

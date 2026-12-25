@@ -1,5 +1,5 @@
 import { findPart, placePins, type PlacedPin, type Point } from '@digital-lab/parts'
-import { samePin, type CircuitPart, type PinRef } from '@digital-lab/simulator'
+import { isPlugged, samePin, type CircuitPart, type LooseEnd, type PinRef, type WireEnd } from '@digital-lab/simulator'
 
 export interface CanvasPin extends PlacedPin {
   ref: PinRef
@@ -18,13 +18,16 @@ export const pinsOf = (parts: CircuitPart[]): CanvasPin[] =>
 
 export const findPin = (pins: CanvasPin[], ref: PinRef) => pins.find((pin) => samePin(pin.ref, ref))
 
-const along = (pin: PlacedPin, length: number): Point => ({
+/** Where a wire end is, plugged in or not. */
+export const placeEnd = (pins: CanvasPin[], end: WireEnd): LooseEnd | undefined => (isPlugged(end) ? findPin(pins, end) : end)
+
+const along = (pin: LooseEnd, length: number): Point => ({
   x: pin.x + pin.out.x * length,
   y: pin.y + pin.out.y * length,
 })
 
 /** Legs get a long female connector, so the wire comes out at its far end. Holes get a short male one. */
-export const plugFor = (pin: PlacedPin) => (pin.contact === 'male' ? 'female' : 'male')
-export const wireExit = (pin: PlacedPin) => (plugFor(pin) === 'female' ? along(pin, HOUSING) : pin)
+export const plugFor = (pin: LooseEnd) => (pin.contact === 'male' ? 'female' : 'male')
+export const wireExit = (pin: LooseEnd) => (plugFor(pin) === 'female' ? along(pin, HOUSING) : pin)
 /** The first point where the wire is free to turn. */
-export const wireStart = (pin: PlacedPin) => (plugFor(pin) === 'female' ? along(pin, HOUSING + STRAIGHT) : pin)
+export const wireStart = (pin: LooseEnd) => (plugFor(pin) === 'female' ? along(pin, HOUSING + STRAIGHT) : pin)

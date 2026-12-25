@@ -24,3 +24,8 @@ test('a new change after undo drops the redo steps', () => {
   expect(history.future).toEqual([])
   expect(undo(history).present).toBe(1)
 })
+
+test('an edit that changes nothing is not an undo step', () => {
+  const history = startHistory(emptyCircuit)
+  expect(record(history, emptyCircuit)).toBe(history)
+})

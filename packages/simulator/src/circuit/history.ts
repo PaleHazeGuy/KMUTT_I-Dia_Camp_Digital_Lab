@@ -8,11 +8,10 @@ export interface History<T> {
 
 export const startHistory = <T>(present: T): History<T> => ({ past: [], present, future: [] })
 
-export const record = <T>({ past, present }: History<T>, next: T): History<T> => ({
-  past: [...past, present].slice(-LIMIT),
-  present: next,
-  future: [],
-})
+export function record<T>(history: History<T>, next: T): History<T> {
+  if (next === history.present) return history
+  return { past: [...history.past, history.present].slice(-LIMIT), present: next, future: [] }
+}
 
 export function undo<T>(history: History<T>): History<T> {
   const { past, present, future } = history

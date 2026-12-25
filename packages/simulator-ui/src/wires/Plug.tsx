@@ -1,15 +1,15 @@
-import type { PlacedPin, Point } from '@digital-lab/parts'
-import type { WireColor } from '@digital-lab/simulator'
+import type { Point } from '@digital-lab/parts'
+import type { LooseEnd, WireColor } from '@digital-lab/simulator'
 import { WIRE_FILL } from './colors'
 import { HOUSING, plugFor } from './plugs'
 import styles from './Plug.module.css'
 
-export function Plug({ pin, color }: { pin: PlacedPin; color: WireColor }) {
+export function Plug({ pin, color }: { pin: LooseEnd; color: WireColor }) {
   return plugFor(pin) === 'female' ? <FemalePlug pin={pin} /> : <MalePlug at={pin} color={color} />
 }
 
 /** Slides over a leg. Drawn pointing down, then turned away from the part. */
-function FemalePlug({ pin }: { pin: PlacedPin }) {
+function FemalePlug({ pin }: { pin: LooseEnd }) {
   const angle = (Math.atan2(pin.out.y, pin.out.x) * 180) / Math.PI - 90
   return (
     <g transform={`translate(${pin.x} ${pin.y}) rotate(${angle})`} data-plug="female">

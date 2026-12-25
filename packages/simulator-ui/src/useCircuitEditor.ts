@@ -1,28 +1,28 @@
-import { boundsOf, centerOf, defaultSettings, electricsOf, findPart, placeAround, rotateInPlace, type Point } from '@digital-lab/parts'
+import { boundsOf, centerOf, defaultSettings, findPart, placeAround, rotateInPlace, type Point } from '@digital-lab/parts'
 import {
   addPart,
   addWire,
   canConnect,
   emptyCircuit,
+  movePlug,
   record,
   redo,
   removePart,
   removeWire,
-  solve,
   startHistory,
   undo,
   updatePart,
   updateWire,
-  wireAt,
   withoutSegment,
   type Circuit,
   type CircuitPart,
   type PinRef,
   type Wire,
+  type WireEnd,
   type WireColor,
 } from '@digital-lab/simulator'
-import { useMemo, useState } from 'react'
-import { pinsOf, wireStart } from './wires/plugs'
+import { useState } from 'react'
+import { pinsOf, placeEnd, wireStart } from './wires/plugs'
 import type { WirePiece } from './wires/WireView'
 
 export function createPart(type: string, middle: Point): CircuitPart | null {
@@ -36,7 +36,6 @@ export function useCircuitEditor() {
   const [history, setHistory] = useState(() => startHistory(emptyCircuit))
   const [selection, setSelection] = useState<{ id: string | null; piece: WirePiece | null }>({ id: null, piece: null })
   const circuit = history.present
-  const currents = useMemo(() => solve(circuit, electricsOf), [circuit])
   const selected = circuit.parts.find((part) => part.id === selection.id) ?? null
   const selectedWire = circuit.wires.find((wire) => wire.id === selection.id) ?? null
   // Undo can bring back a wire with fewer bends than when it was selected
@@ -57,7 +56,6 @@ export function useCircuitEditor() {
 
   return {
     circuit,
-    currents,
     selected,
     selectedWire,
     selectedPiece,
@@ -72,10 +70,12 @@ export function useCircuitEditor() {
         const definition = findPart(part.type)
         return definition ? [boundsOf(definition, part.settings, part)] : []
       })
+      const pins = pinsOf(circuit.parts)
+      for (const { from, to, corners } of circuit.wires) {
+        const ends = [from, to].flatMap((end) => placeEnd(pins, end) ?? [])
+        for (const { x, y } of [...ends, ...ends.map(wireStart), ...corners]) all.push({ left: x, top: y, right: x, bottom: y })
+      }
       if (!all.length) return null
-      const plugs = pinsOf(circuit.parts).filter((pin) => wireAt(circuit, pin.ref))
-      for (const { x, y } of [...plugs.map(wireStart), ...circuit.wires.flatMap((wire) => wire.corners)])
-        all.push({ left: x, top: y, right: x, bottom: y })
       return {
         left: Math.min(...all.map((box) => box.left)),
         top: Math.min(...all.map((box) => box.top)),
@@ -122,6 +122,10 @@ export function useCircuitEditor() {
 
     changeWire(id: string, changes: Partial<Pick<Wire, 'corners' | 'color'>>) {
       change((old) => updateWire(old, id, changes))
+    },
+
+    movePlug(id: string, end: 'from' | 'to', to: WireEnd) {
+      change((old) => movePlug(old, id, end, to))
     },
 
     /** Removes the selected part, bend or stretch of wire. A straight wire goes as a whole. */

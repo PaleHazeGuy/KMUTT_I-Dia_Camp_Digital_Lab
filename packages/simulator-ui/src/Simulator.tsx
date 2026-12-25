@@ -83,7 +83,6 @@ export function Simulator() {
     <div className={styles.layout}>
       <Canvas
         circuit={editor.circuit}
-        currents={editor.currents}
         selectedId={(editor.selected ?? editor.selectedWire)?.id ?? null}
         selectedPiece={editor.selectedPiece}
         viewport={viewport}
@@ -91,6 +90,7 @@ export function Simulator() {
         wireColor={editor.wireColor}
         onSelect={editor.select}
         onMove={editor.move}
+        onMovePlug={editor.movePlug}
         onBend={(id, corners) => editor.changeWire(id, { corners })}
       />
       {!editor.circuit.parts.length && !spawned && (
