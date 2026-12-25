@@ -3,7 +3,6 @@ import {
   addPart,
   addWire,
   canConnect,
-  emptyCircuit,
   movePlug,
   moveTogether,
   record,
@@ -37,8 +36,8 @@ export function createPart(type: string, middle: Point, rotation = 0, changed: C
   return { id: crypto.randomUUID(), type, rotation, settings, ...placeAround(definition, settings, middle, rotation) }
 }
 
-export function useCircuitEditor() {
-  const [history, setHistory] = useState(() => startHistory(emptyCircuit))
+export function useCircuitEditor(saved: Circuit) {
+  const [history, setHistory] = useState(() => startHistory(saved))
   const [selection, setSelection] = useState<{ ids: string[]; piece: WirePiece | null }>({ ids: [], piece: null })
   const circuit = history.present
   // Undo can take away something that was selected

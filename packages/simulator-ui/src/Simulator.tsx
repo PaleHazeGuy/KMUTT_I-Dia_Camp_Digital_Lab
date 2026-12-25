@@ -1,6 +1,6 @@
 import { findPart, GRID, type Point } from '@digital-lab/parts'
 import { compile, type CircuitPart } from '@digital-lab/simulator'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import { Canvas } from './canvas/Canvas'
 import { useViewport } from './canvas/useViewport'
 import { ContextMenu, type MenuItem } from './components/ContextMenu'
@@ -12,6 +12,7 @@ import { Inspector } from './inspector/Inspector'
 import { WireInspector } from './inspector/WireInspector'
 import { Palette, type Spawn } from './palette/Palette'
 import { SpawnedPart } from './palette/SpawnedPart'
+import { loadWork, saveWork } from './savedWork'
 import { SimulationWarning } from './SimulationWarning'
 import styles from './Simulator.module.css'
 import './theme/theme.css'
@@ -31,11 +32,12 @@ const ARROWS: Record<string, [number, number]> = {
 
 export function Simulator() {
   const text = useText()
-  const editor = useCircuitEditor()
+  const [saved] = useState(loadWork)
+  const editor = useCircuitEditor(saved.circuit)
   const wiring = useWiring(editor)
   const viewport = useViewport()
   const { theme, toggleTheme } = useTheme()
-  const sketches = useSketches()
+  const sketches = useSketches(saved.codes)
   const simulation = useSimulation(editor.circuit, sketches)
   const [codeOpen, setCodeOpen] = useState(false)
   const [boardId, setBoardId] = useState<string | null>(null)
@@ -74,6 +76,16 @@ export function Simulator() {
     const part = createPart(type, viewport.worldCenter())
     if (part) editor.add(part)
   }
+
+  const { circuit } = editor
+  const { codes: changedCodes } = sketches
+  useEffect(() => saveWork({ circuit, codes: changedCodes }), [circuit, changedCodes])
+
+  // Saved work can be anywhere on the canvas
+  const lookAtSaved = useEffectEvent(() => {
+    if (saved.circuit.parts.length || saved.circuit.wires.length) viewport.showAll(editor.bounds(), listOpen, codeOpen)
+  })
+  useEffect(() => lookAtSaved(), [])
 
   const [menuAt, setMenuAt] = useState<Point | null>(null)
   const selectAll = () => editor.selectMany([...editor.circuit.parts, ...editor.circuit.wires].map(({ id }) => id))
@@ -128,7 +140,7 @@ export function Simulator() {
   })
 
   const menuGroups = (): MenuItem[][] => {
-    const { selected, selectedWire, selectedIds, circuit } = editor
+    const { selected, selectedWire, selectedIds } = editor
     const remove: MenuItem = {
       label: selectedWire ? text.deleteWire : text.delete,
       icon: 'trash',

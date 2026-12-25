@@ -7,9 +7,9 @@ import { useLanguage } from '../i18n'
 const CHECK_DELAY = 600
 
 /** The code of every board, by part id. It stays when a board is deleted, so undo brings it back. */
-export function useSketches() {
+export function useSketches(saved: Record<string, string>) {
   const language = useLanguage()
-  const [written, setWritten] = useState<Record<string, string>>({})
+  const [written, setWritten] = useState(saved)
   const [checked, setChecked] = useState(written)
 
   useEffect(() => {
@@ -20,6 +20,8 @@ export function useSketches() {
   const codeOf = (codes: typeof written, part: CircuitPart) => codes[part.id] ?? findPart(part.type)?.text[language].sketch ?? ''
 
   return {
+    /** Only code that was changed. */
+    codes: written,
     written: (part: CircuitPart) => codeOf(written, part),
     /** The code that is looked at for mistakes and that runs. A moment behind what is written. */
     checked: (part: CircuitPart) => codeOf(checked, part),
