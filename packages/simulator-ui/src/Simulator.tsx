@@ -1,10 +1,11 @@
 import { findPart, GRID, type Point } from '@digital-lab/parts'
 import { compile, updatePart, type CircuitPart } from '@digital-lab/simulator'
-import { useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { Button } from './components/Button'
 import { Canvas } from './canvas/Canvas'
 import { useViewport } from './canvas/useViewport'
 import { ContextMenu, type MenuItem } from './components/ContextMenu'
+import { Resizer } from './components/Resizer'
 import { Legend } from './components/Legend'
 import { CodePanel } from './code/CodePanel'
 import { useSketches } from './code/useSketches'
@@ -23,9 +24,14 @@ import { Toolbar } from './toolbar/Toolbar'
 import { createPart, useCircuitEditor } from './useCircuitEditor'
 import { useClipboard } from './useClipboard'
 import { useFiles } from './useFiles'
+import { useSize } from './useSize'
 import { useSimulation } from './useSimulation'
 import { useWiring } from './wires/useWiring'
 import { WiringHint } from './wires/WiringHint'
+
+const CODE_WIDTH = 420
+/** Leaves room for the other panels. The same as in `.layout` in the CSS. */
+const maxCodeWidth = () => Math.min(innerWidth - 28, Math.max(CODE_WIDTH, innerWidth - 480))
 
 const ARROWS: Record<string, [number, number]> = {
   ArrowLeft: [-1, 0],
@@ -51,6 +57,8 @@ export function Simulator() {
   }, [editor.circuit, touched])
   const simulation = useSimulation(liveCircuit, sketches)
   const [codeOpen, setCodeOpen] = useState(false)
+  const [codeWidth, setCodeWidth] = useSize('code-width', CODE_WIDTH)
+  const codeSpace = () => (codeOpen ? Math.min(codeWidth, maxCodeWidth()) : 0)
   const [boardId, setBoardId] = useState<string | null>(null)
   const [listOpen, setListOpen] = useState(true)
   const [spawned, setSpawned] = useState<CircuitPart | null>(null)
@@ -94,7 +102,7 @@ export function Simulator() {
 
   // Saved work can be anywhere on the canvas. Already in view when the page appears
   const lookAtSaved = useEffectEvent(() => {
-    if (saved.circuit.parts.length || saved.circuit.wires.length) viewport.showAll(editor.bounds(), listOpen, codeOpen, true)
+    if (saved.circuit.parts.length || saved.circuit.wires.length) viewport.showAll(editor.bounds(), listOpen, codeSpace(), true)
   })
   useLayoutEffect(() => lookAtSaved(), [])
 
@@ -108,7 +116,7 @@ export function Simulator() {
       wiring.cancel()
       if (simulation.running) simulation.toggle()
     },
-    (circuit) => viewport.showAll(editor.boundsOf(circuit), listOpen, codeOpen),
+    (circuit) => viewport.showAll(editor.boundsOf(circuit), listOpen, codeSpace()),
   )
   const selectAll = () => editor.selectMany([...editor.circuit.parts, ...editor.circuit.wires].map(({ id }) => id))
 
@@ -218,7 +226,7 @@ export function Simulator() {
         { label: text.redo, icon: 'redo', keys: 'Ctrl+Y', disabled: !editor.canRedo, onChoose: editor.redo },
       ],
       [
-        { label: text.homeHint, icon: 'home', onChoose: () => viewport.showAll(editor.bounds(), listOpen, codeOpen) },
+        { label: text.homeHint, icon: 'home', onChoose: () => viewport.showAll(editor.bounds(), listOpen, codeSpace()) },
         { label: running ? text.stop : text.start, icon: running ? 'stop' : 'play', keys: 'S', onChoose: toggle },
       ],
     ]
@@ -227,6 +235,7 @@ export function Simulator() {
   return (
     <div
       className={styles.layout}
+      style={{ '--code-width': `${codeWidth}px` } as CSSProperties}
       onContextMenu={(event) => {
         // Copy and paste of the browser stay where there is text
         if (!(event.target as Element).closest('input, textarea, .cm-editor, pre')) event.preventDefault()
@@ -267,7 +276,7 @@ export function Simulator() {
           running={simulation.running}
           onUndo={editor.undo}
           onRedo={editor.redo}
-          onHome={() => viewport.showAll(editor.bounds(), listOpen, codeOpen)}
+          onHome={() => viewport.showAll(editor.bounds(), listOpen, codeSpace())}
           onZoom={viewport.zoomBy}
           onToggleTheme={toggleTheme}
           onToggleRunning={simulation.toggle}
@@ -289,6 +298,16 @@ export function Simulator() {
       </aside>
       {codeOpen && (
         <aside className={board ? `${styles.code} ${styles.withBoard}` : styles.code}>
+          <Resizer
+            label={text.resizeCode}
+            edge="left"
+            measure={codeSpace}
+            value={codeWidth}
+            min={320}
+            max={maxCodeWidth}
+            normal={CODE_WIDTH}
+            onResize={setCodeWidth}
+          />
           <CodePanel
             boards={boards}
             board={board}

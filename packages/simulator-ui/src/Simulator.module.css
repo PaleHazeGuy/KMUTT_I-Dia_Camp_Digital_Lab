@@ -1,4 +1,6 @@
+/* --code-width is what you picked, --code-space is what fits */
 .layout {
+  --code-space: min(var(--code-width), max(420px, 100vw - 480px), 100vw - 28px);
   position: relative;
   height: 100%;
   overflow: hidden;
@@ -49,14 +51,14 @@
   position: absolute;
   top: 80px;
   right: 14px;
-  /* Only as wide as the canvas can spare */
-  width: min(420px, calc(100% - 28px));
+  width: var(--code-space);
   max-height: calc(100% - 94px);
   display: flex;
   animation: appear 0.18s ease-out;
 }
 
-.code > * {
+/* The panel, not the edge you drag */
+.code > section {
   flex: 1;
   min-width: 0;
 }
@@ -66,11 +68,11 @@
 }
 
 .layout:has(.code) .inspector {
-  right: 448px;
+  right: calc(var(--code-space) + 28px);
 }
 
 .layout:has(.withBoard) .hint {
-  right: 448px;
+  right: calc(var(--code-space) + 28px);
   left: 208px;
 }
 

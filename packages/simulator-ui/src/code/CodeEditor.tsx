@@ -35,7 +35,8 @@ const look = EditorView.theme({
   '.cm-scroller': { fontFamily: 'var(--font-code)', fontVariantLigatures: 'none', lineHeight: '1.6' },
   '.cm-content': { caretColor: 'var(--text)', padding: '10px 0' },
   '.cm-cursor': { borderLeft: '2px solid var(--accent)' },
-  '.cm-gutters': { border: '0', backgroundColor: 'transparent', color: 'var(--muted)' },
+  // Not see-through, because the code slides under it
+  '.cm-gutters': { border: '0', backgroundColor: 'var(--code-background)', color: 'var(--muted)' },
   '.cm-gutter-lint': { width: '1.1em' },
   '.cm-activeLine, .cm-activeLineGutter': { backgroundColor: 'var(--code-line)' },
   '& .cm-selectionBackground, &.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground': {

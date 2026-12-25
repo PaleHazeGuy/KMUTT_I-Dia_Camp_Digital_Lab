@@ -4,11 +4,17 @@ import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { Button } from '../components/Button'
 import { Icon } from '../components/Icon'
 import { Panel } from '../components/Panel'
+import { Resizer } from '../components/Resizer'
 import { SegmentedControl } from '../components/SegmentedControl'
 import { useLanguage, useText } from '../i18n'
+import { useSize } from '../useSize'
 import styles from './CodePanel.module.css'
 import type { BoardState } from './useBoards'
 import type { Sketches } from './useSketches'
+
+const SERIAL_HEIGHT = 120
+/** What the editor keeps, the same as in the CSS. */
+const MIN_EDITOR = 160
 
 const CodeEditor = lazy(() => import('./CodeEditor'))
 
@@ -29,6 +35,8 @@ export function CodePanel({ boards, board, sketches, running, state, onChoose, o
   const [jump, setJump] = useState(0)
   const checked = board ? sketches.checked(board) : ''
   const mistake = useMemo(() => compile(checked).problem, [checked])
+  const [serialHeight, setSerialHeight] = useSize('serial-height', SERIAL_HEIGHT)
+  const editor = useRef<HTMLDivElement>(null)
   const output = useRef<HTMLPreElement>(null)
   const printed = state?.printed ?? ''
 
@@ -59,7 +67,7 @@ export function CodePanel({ boards, board, sketches, running, state, onChoose, o
           onChange={onChoose}
         />
       )}
-      <div className={styles.editor}>
+      <div ref={editor} className={styles.editor}>
         <Suspense fallback={null}>
           <CodeEditor key={board.id} code={code} problem={problem} jump={jump} onChange={(code) => sketches.write(board.id, code)} />
         </Suspense>
@@ -77,8 +85,18 @@ export function CodePanel({ boards, board, sketches, running, state, onChoose, o
       </div>
       {/\bSerial\b/.test(checked) && (
         <section className={styles.serial} aria-label={text.serial}>
+          <Resizer
+            label={text.resizeSerial}
+            edge="top"
+            measure={() => output.current!.offsetHeight}
+            value={serialHeight}
+            min={60}
+            max={() => output.current!.offsetHeight + Math.max(0, editor.current!.offsetHeight - MIN_EDITOR)}
+            normal={SERIAL_HEIGHT}
+            onResize={setSerialHeight}
+          />
           <h3>{text.serial}</h3>
-          <pre ref={output} tabIndex={0}>
+          <pre ref={output} tabIndex={0} style={{ height: serialHeight }}>
             {printed || <span className={styles.empty}>{running ? text.serialQuiet : text.serialStopped}</span>}
           </pre>
         </section>

@@ -90,6 +90,8 @@ export const en = {
       ? `Pin ${pin} isn't connected to anything, so it reads random numbers.`
       : `Nothing is connected to pin ${pin.slice(1)} right now, so it reads random values. Use INPUT_PULLUP with the button on GND, or add a resistor.`,
   line: (line: number) => `Line ${line}:`,
+  resizeCode: 'Resize Code',
+  resizeSerial: 'Resize Serial Monitor',
   serial: 'Serial Monitor',
   serialQuiet: 'Nothing printed yet.',
   serialStopped: 'Start the simulation to see what your code prints.',

@@ -7,7 +7,7 @@ const START = { x: 240, y: 120, zoom: 1 }
 
 const MARGIN = 28
 // Space the floating toolbar and panels cover, so "home" centers in what's left
-const COVERED = { top: 94, right: 268, rightWithCode: 448, bottom: MARGIN, left: 208 }
+const COVERED = { top: 94, right: 268, bottom: MARGIN, left: 208 }
 
 export interface Bounds {
   left: number
@@ -63,12 +63,12 @@ export function useViewport() {
     frame.current = requestAnimationFrame(step)
   }
 
-  /** Moves the camera so everything in the bounds is visible. */
-  const showAll = (bounds: Bounds | null, listOpen: boolean, codeOpen: boolean, instantly = false) => {
+  /** Moves the camera so everything in the bounds is visible. `codeWidth` is 0 when the code is closed. */
+  const showAll = (bounds: Bounds | null, listOpen: boolean, codeWidth: number, instantly = false) => {
     if (!bounds) return glideTo(START, instantly)
     const { width, height } = ref.current!.getBoundingClientRect()
     const left = listOpen ? COVERED.left : MARGIN
-    const freeWidth = Math.max(100, width - left - (codeOpen ? COVERED.rightWithCode : COVERED.right))
+    const freeWidth = Math.max(100, width - left - (codeWidth ? codeWidth + MARGIN : COVERED.right))
     const freeHeight = Math.max(100, height - COVERED.top - COVERED.bottom)
     const fit = Math.min(freeWidth / (bounds.right - bounds.left), freeHeight / (bounds.bottom - bounds.top))
     const zoom = Math.max(MIN_ZOOM, Math.min(1, fit))
