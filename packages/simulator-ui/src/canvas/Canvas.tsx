@@ -17,6 +17,7 @@ import { closestSegment, wirePath } from '../wires/wirePath'
 import { WireStroke, WireView, type WirePiece } from '../wires/WireView'
 import styles from './Canvas.module.css'
 import { PartView } from './PartView'
+import { PinTip } from './PinTip'
 import type { Viewport } from './useViewport'
 
 interface Props {
@@ -56,6 +57,7 @@ export function Canvas({ circuit, selectedId, selectedPiece, viewport, wiring, w
   const pressedCorner = useRef<{ wire: Wire; index: number } | null>(null)
   const [preview, setPreview] = useState<Preview | null>(null)
   const [pointer, setPointer] = useState<Point | null>(null)
+  const [hovered, setHovered] = useState<PinRef | null>(null)
 
   // React's onWheel is passive, so it can't stop the page from zooming
   useEffect(() => {
@@ -157,11 +159,16 @@ export function Canvas({ circuit, selectedId, selectedPiece, viewport, wiring, w
     pressedCorner.current = null
   }
 
+  const hover = (pin: PinRef | null) =>
+    setHovered((old) => (old && pin && samePin(old, pin) ? old : pin))
+
   const move = (event: PointerEvent) => {
     const at = toWorld(event.clientX, event.clientY)
     if (draft) setPointer(at)
 
     const current = drag.current
+    const canHover = !current || current.kind === 'wire'
+    hover((canHover && nearestPin(at, draft ? SNAP_REACH : START_REACH)?.ref) || null)
     if (!current) return
     const moveX = event.clientX - pressedAt.current.x
     const moveY = event.clientY - pressedAt.current.y
@@ -210,10 +217,14 @@ export function Canvas({ circuit, selectedId, selectedPiece, viewport, wiring, w
   const draftColor = draft ? wireColor(draft.from, target?.ref) : 'green'
   const looseEnd = pointer && snapCorner(pointer)
 
-  return (
+  const tipPin = hovered && findPin(pins, hovered)
+  const tipPart = tipPin && parts.find((part) => part.id === tipPin.ref.partId)
+  const tipDefinition = tipPart && findPart(tipPart.type)
+
+  const canvas = (
     <svg
       ref={ref}
-      className={draft ? `${styles.canvas} ${styles.wiring}` : styles.canvas}
+      className={draft || hovered ? `${styles.canvas} ${styles.wiring}` : styles.canvas}
       role="application"
       aria-label={text.canvas}
       onPointerDownCapture={pressWiring}
@@ -221,6 +232,7 @@ export function Canvas({ circuit, selectedId, selectedPiece, viewport, wiring, w
       onPointerMove={move}
       onPointerUp={release}
       onPointerCancel={stop}
+      onPointerLeave={() => hover(null)}
       onDoubleClick={removeCorner}
       onContextMenu={cancelWiring}
     >
@@ -247,10 +259,11 @@ export function Canvas({ circuit, selectedId, selectedPiece, viewport, wiring, w
               definition={definition}
               selected={part.id === selectedId}
               showPins={part.id === selectedId || !!draft}
-              targetPin={target?.ref.partId === part.id ? target.ref.pin : null}
+              activePin={[target?.ref, hovered].find((pin) => pin?.partId === part.id)?.pin ?? null}
               onPointerDown={(event) => pressPart(event, part)}
               onFocus={() => !draft && on.onSelect(part.id)}
               onChoosePin={(pin) => wiring.choosePin({ partId: part.id, pin })}
+              onFocusPin={(pin) => hover(pin ? { partId: part.id, pin } : null)}
             />
           )
         })}
@@ -293,5 +306,20 @@ export function Canvas({ circuit, selectedId, selectedPiece, viewport, wiring, w
         )}
       </g>
     </svg>
+  )
+
+  return (
+    <>
+      {canvas}
+      {tipPin && tipDefinition && (
+        <PinTip
+          key={`${tipPin.ref.partId} ${tipPin.id}`}
+          pin={tipPin}
+          definition={tipDefinition}
+          taken={!!wireAt(circuit, tipPin.ref)}
+          viewport={viewport}
+        />
+      )}
+    </>
   )
 }

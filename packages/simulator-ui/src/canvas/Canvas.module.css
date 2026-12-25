@@ -54,9 +54,8 @@
   stroke: var(--selected);
 }
 
-.pin:hover,
 .pin:focus-visible,
-.showPins .target {
+.pin.active {
   fill: var(--selected);
   fill-opacity: 0.4;
   stroke: var(--selected);

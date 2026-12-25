@@ -11,8 +11,8 @@ export interface Setting {
 
 export interface PartText {
   name: string
-  /** By pin id. */
-  pins: Record<string, string>
+  /** By pin id: its name and one short line on what it does. */
+  pins: Record<string, { name: string; about: string }>
   /** By setting key, with a label for each option. */
   settings?: Record<string, { label: string; options: Record<string, string> }>
 }

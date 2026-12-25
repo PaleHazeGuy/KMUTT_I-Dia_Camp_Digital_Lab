@@ -20,7 +20,7 @@ src/
    - a `<circle>` or `<rect>` with `data-terminal="name"` at the tip of each leg
    - gradient ids that no other part uses, such as `buzzer-body`
 3. Edit `index.ts`. Each pin must match a `data-terminal`. Pick a `scale` so that legs meant for a breadboard end up a multiple of 16 apart.
-4. Edit `text.ts` with the name of the part, its pins and its settings.
+4. Edit `text.ts` with the name of the part, its pins and its settings. Each pin also gets one short line on what it does, shown when you hover over it.
 5. Add the part to the list in `src/registry.ts`.
 6. Run `npm test` and `npm run dev:simulation`.
 

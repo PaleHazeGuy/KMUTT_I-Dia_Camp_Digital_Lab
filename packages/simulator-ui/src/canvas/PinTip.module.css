@@ -1,0 +1,50 @@
+.tip {
+  position: absolute;
+  z-index: 1;
+  width: max-content;
+  max-width: 250px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  pointer-events: none;
+  animation: show 0.12s ease-out;
+}
+
+.part {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
+.contact {
+  padding: 1px 8px;
+  border-radius: 99px;
+  background: var(--fill);
+}
+
+.name {
+  display: block;
+  margin-top: 2px;
+  font-size: 1.0625rem;
+  font-weight: 650;
+}
+
+.about,
+.taken {
+  margin: 4px 0 0;
+}
+
+.taken {
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
+@keyframes show {
+  from {
+    opacity: 0;
+  }
+}

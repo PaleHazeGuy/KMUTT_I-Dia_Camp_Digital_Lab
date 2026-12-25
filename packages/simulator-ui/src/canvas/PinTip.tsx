@@ -1,0 +1,53 @@
+import type { PartDefinition } from '@digital-lab/parts'
+import { useLanguage, useText } from '../i18n'
+import type { CanvasPin } from '../wires/plugs'
+import styles from './PinTip.module.css'
+import type { Viewport } from './useViewport'
+
+const GAP = 16
+const ROOM = { width: 270, height: 150 }
+
+interface Props {
+  pin: CanvasPin
+  definition: PartDefinition
+  taken: boolean
+  viewport: Viewport
+}
+
+/** What a pin is called and what it does. Sits outside the part, so it never covers the other pins. */
+export function PinTip({ pin, definition, taken, viewport }: Props) {
+  const text = useText()
+  const part = definition.text[useLanguage()]
+  const { name, about } = part.pins[pin.id]
+  const { view, ref } = viewport
+  const { clientWidth, clientHeight } = ref.current!
+
+  const x = view.x + pin.x * view.zoom
+  const y = view.y + pin.y * view.zoom
+  const [toX, toY] = [x + pin.out.x * ROOM.width, y + pin.out.y * ROOM.height]
+  const flip = toX < 0 || toX > clientWidth || toY < 0 || toY > clientHeight ? -1 : 1
+  const side = { x: pin.out.x * flip, y: pin.out.y * flip }
+  const edge = ROOM.width / 2
+  const left = side.x ? x : Math.min(clientWidth - edge, Math.max(edge, x))
+
+  return (
+    <div
+      className={styles.tip}
+      style={{
+        left: left + side.x * GAP,
+        top: y + side.y * GAP,
+        translate: `${(side.x - 1) * 50}% ${(side.y - 1) * 50}%`,
+      }}
+      aria-hidden
+      data-tip
+    >
+      <div className={styles.part}>
+        {part.name}
+        <span className={styles.contact}>{pin.contact === 'male' ? text.leg : text.hole}</span>
+      </div>
+      <strong className={styles.name}>{name}</strong>
+      <p className={styles.about}>{about}</p>
+      {taken && <p className={styles.taken}>{text.hasWire}</p>}
+    </div>
+  )
+}

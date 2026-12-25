@@ -11,14 +11,15 @@ interface Props {
   selected: boolean
   /** Show the pins and let the keyboard reach them. */
   showPins: boolean
-  /** The pin a wire would connect to right now. */
-  targetPin: string | null
+  /** The pin under the pointer, or the one a wire would connect to. */
+  activePin: string | null
   onPointerDown: (event: PointerEvent) => void
   onFocus: () => void
   onChoosePin: (pin: string) => void
+  onFocusPin: (pin: string | null) => void
 }
 
-export function PartView({ part, definition, selected, showPins, targetPin, ...on }: Props) {
+export function PartView({ part, definition, selected, showPins, activePin, ...on }: Props) {
   const text = definition.text[useLanguage()]
   const { box, pins } = layoutOf(definition, part.settings)
   return (
@@ -37,22 +38,22 @@ export function PartView({ part, definition, selected, showPins, targetPin, ...o
       {pins.map((pin) => (
         <circle
           key={pin.id}
-          className={pin.id === targetPin ? `${styles.pin} ${styles.target}` : styles.pin}
+          className={pin.id === activePin ? `${styles.pin} ${styles.active}` : styles.pin}
           cx={pin.x}
           cy={pin.y}
-          r={pin.id === targetPin ? 8 : 5}
+          r={pin.id === activePin ? 8 : 5}
           data-pin={pin.id}
           role="button"
           tabIndex={showPins ? 0 : -1}
-          aria-label={`${text.name}, ${text.pins[pin.id]}`}
+          aria-label={`${text.name}, ${text.pins[pin.id].name}. ${text.pins[pin.id].about}`}
+          onFocus={() => on.onFocusPin(pin.id)}
+          onBlur={() => on.onFocusPin(null)}
           onKeyDown={(event) => {
             if (event.code !== 'Enter' && event.code !== 'Space') return
             event.preventDefault()
             on.onChoosePin(pin.id)
           }}
-        >
-          <title>{text.pins[pin.id]}</title>
-        </circle>
+        />
       ))}
     </g>
   )
