@@ -294,4 +294,21 @@ describe('things to touch', () => {
     expect(turn('50')).toBeCloseTo(0.5, 3)
     expect(Math.floor(turn('100') * 1024)).toBe(1023)
   })
+
+  test('knows when nothing holds a pin at a voltage', () => {
+    const floats = (parts: Parameters<typeof build>[0], wires: string[], pins?: PinStates) => {
+      const { groups } = currentsOf(build({ uno, ...parts }, wires), pins && { uno: pins })
+      return groups.uno.D2 !== groups.uno['GND-P1']
+    }
+    const button = (pressed?: string) => ({ button: ['push-button', pressed ? { pressed } : {}] as [string, Record<string, string>], r: ['resistor', { ohms: '10000' }] as [string, Record<string, string>] })
+    const wires = ['uno.5V button.A1', 'button.B1 uno.D2']
+    expect(floats({}, [])).toBe(true)
+    expect(floats(button(), wires)).toBe(true)
+    expect(floats(button('yes'), wires)).toBe(false)
+    // With a resistor to GND it is never loose
+    expect(floats(button(), [...wires, 'button.B2 r.1', 'r.2 uno.GND-D'])).toBe(false)
+    expect(floats({}, [], { D2: { mode: 'pullup', level: 0 } })).toBe(false)
+    // Another battery without a common ground does not count
+    expect(floats({ battery: twoCells }, ['battery.positive uno.D2'])).toBe(true)
+  })
 })

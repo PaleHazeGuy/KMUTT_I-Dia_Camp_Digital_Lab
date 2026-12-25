@@ -40,7 +40,7 @@ export const FUNCTIONS: Record<string, LibraryFunction> = {
   digitalRead: {
     takes: ['int'],
     returns: 'int',
-    run: (machine, [pin]) => (machine.board.digitalRead(checkPin(machine, pin as number)) ? 1 : 0),
+    run: (machine, [pin]) => (machine.board.digitalRead(checkPin(machine, pin as number), machine.time) ? 1 : 0),
   },
   analogWrite: {
     takes: ['int', 'int'],
@@ -54,7 +54,7 @@ export const FUNCTIONS: Record<string, LibraryFunction> = {
       // analogRead(0) means A0
       const analog = (pin as number) < 6 ? (pin as number) + 14 : (pin as number)
       if (analog < 14) machine.fail('noSuchPin', `A${pin}`)
-      return machine.board.analogRead(checkPin(machine, analog))
+      return machine.board.analogRead(checkPin(machine, analog), machine.time)
     },
   },
   delay: { takes: ['ulong'], returns: 'void', run: (machine, [time]) => machine.wait((time as number) * 1000) },

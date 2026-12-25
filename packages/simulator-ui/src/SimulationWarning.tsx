@@ -9,11 +9,13 @@ import styles from './Simulator.module.css'
 interface Props {
   hasShort: boolean
   burntPart: CircuitPart | null
+  /** A pin the code reads while nothing is connected to it. */
+  floatingPin?: string
   onReplace: () => void
   onShowCode: () => void
 }
 
-export function SimulationWarning({ hasShort, burntPart, onReplace, onShowCode }: Props) {
+export function SimulationWarning({ hasShort, burntPart, floatingPin, onReplace, onShowCode }: Props) {
   const text = useText()
   const language = useLanguage()
   const definition = burntPart && findPart(burntPart.type)
@@ -24,8 +26,8 @@ export function SimulationWarning({ hasShort, burntPart, onReplace, onShowCode }
         <span className={styles.warning}>
           <Icon name="warning" />
         </span>
-        {text.codeStopped}
-        <Button onClick={onShowCode}>{text.showCode}</Button>
+        {floatingPin ? text.floating(floatingPin) : text.codeStopped}
+        {!floatingPin && <Button onClick={onShowCode}>{text.showCode}</Button>}
       </Legend>
     )
   const name = definition?.text[language].name ?? ''

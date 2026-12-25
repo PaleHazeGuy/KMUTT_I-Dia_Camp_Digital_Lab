@@ -74,6 +74,10 @@ export const en = {
   noBoard: 'Code runs on an Arduino, and there is none here yet.',
   addBoard: 'Add Arduino Uno',
   codeStopped: 'The Arduino is not running, because there is a mistake in the code.',
+  floating: (pin: string) =>
+    pin.startsWith('A')
+      ? `Pin ${pin} isn't connected to anything, so it reads random numbers.`
+      : `Nothing is connected to pin ${pin.slice(1)} right now, so it reads random values. Use INPUT_PULLUP with the button on GND, or add a resistor.`,
   line: (line: number) => `Line ${line}:`,
   serial: 'Serial Monitor',
   serialQuiet: 'Nothing printed yet.',

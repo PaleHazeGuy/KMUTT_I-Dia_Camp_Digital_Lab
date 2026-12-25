@@ -28,6 +28,8 @@ export interface Currents {
   strips: (Strip & { amps: number })[]
   /** By part id and pin. Only the difference between two pins of the same circuit means something. */
   volts: Record<string, Record<string, number>>
+  /** By part id and pin. Pins with the same value are connected through something that conducts. */
+  groups: Record<string, Record<string, string>>
 }
 
 interface Branch {
@@ -52,6 +54,8 @@ interface Metal {
 
 /** Resistance of an LED that is off. Not infinite, so every point still has a voltage. */
 const OFF_OHMS = 1e8
+/** Anything above this is as good as not connected. */
+const CONDUCTS = 1e7
 const MAX_ROUNDS = 200
 
 /** `contacts` are legs that sit in the hole of another part. */
@@ -122,7 +126,10 @@ export function solve(
     voltages = nodeVoltages(branches, nodes.size)
   }
 
-  const currents: Currents = { parts: {}, wires: {}, strips: [], volts: {} }
+  const connected = new Groups()
+  for (const { plus, minus, ohms, on } of branches) if (on && ohms < CONDUCTS) connected.merge(String(plus), String(minus))
+
+  const currents: Currents = { parts: {}, wires: {}, strips: [], volts: {}, groups: {} }
   const entering = new Map<string, number>()
   for (const { partId, kind, plusPin, minusPin, plus, minus, volts, ohms, on } of branches) {
     const across = voltages[plus] - voltages[minus]
@@ -136,7 +143,12 @@ export function solve(
   for (const { partId, element } of elements) {
     if (element.kind === 'join') continue
     const volts = (currents.volts[partId] ??= {})
-    for (const pin of pinsOf(element)) volts[pin] = voltages[nodeOf(key({ partId, pin }))]
+    const groups = (currents.groups[partId] ??= {})
+    for (const pin of pinsOf(element)) {
+      const node = nodeOf(key({ partId, pin }))
+      volts[pin] = voltages[node]
+      groups[pin] = connected.find(String(node))
+    }
   }
   metalCurrents(metal, entering).forEach((amps, index) => {
     const { wireId, strip } = metal[index]

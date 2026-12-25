@@ -109,6 +109,7 @@ export function Simulator() {
   const mistakes = useMemo(() => codes.split('\0').map((code) => !!compile(code).problem), [codes])
   const stoppedBoard = boards.find(({ id }, index) => mistakes[index] || simulation.boards[id]?.problem)
   // With the code open, the mistake is already on the screen
+  const floatingPin = Object.values(simulation.boards).flatMap(({ floating }) => floating)[0]
   const codeStopped = !!stoppedBoard && !(codeOpen && stoppedBoard === board)
 
   useEffect(() => {
@@ -314,11 +315,12 @@ export function Simulator() {
           <WiringHint pinTaken={wiring.draft.pinTaken} onCancel={wiring.cancel} />
         </div>
       )}
-      {!wiring.draft && simulation.running && (simulation.hasShort || simulation.burntPart || codeStopped) && (
+      {!wiring.draft && simulation.running && (simulation.hasShort || simulation.burntPart || codeStopped || floatingPin) && (
         <div className={styles.hint}>
           <SimulationWarning
             hasShort={simulation.hasShort}
             burntPart={simulation.burntPart}
+            floatingPin={codeStopped ? undefined : floatingPin}
             onReplace={simulation.replaceBurnt}
             onShowCode={() => {
               setCodeOpen(true)

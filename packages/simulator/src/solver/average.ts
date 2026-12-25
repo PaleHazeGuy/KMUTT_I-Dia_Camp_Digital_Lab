@@ -9,6 +9,7 @@ export function average(moments: { weight: number; currents: Currents }[]): Curr
       Object.keys(pick(first.currents)).map((id) => [id, moments.reduce((sum, { weight, currents }) => sum + weight * (pick(currents)[id] ?? 0), 0)]),
     )
   return {
+    groups: first.currents.groups,
     parts: mix(({ parts }) => parts),
     wires: mix(({ wires }) => wires),
     volts: Object.fromEntries(Object.keys(first.currents.volts).map((id) => [id, mix(({ volts }) => volts[id] ?? {})])),

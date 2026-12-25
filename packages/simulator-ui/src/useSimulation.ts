@@ -7,7 +7,7 @@ import type { Sketches } from './code/useSketches'
 /** Long enough to see what is going on before it breaks. */
 const BURN_DELAY = 700
 const BLOW_UP_DELAY = 1300
-const NO_CURRENT: Currents = { parts: {}, wires: {}, strips: [], volts: {} }
+const NO_CURRENT: Currents = { parts: {}, wires: {}, strips: [], volts: {}, groups: {} }
 
 const isSource = (part: CircuitPart) => findPart(part.type)?.limit?.then === 'shorts'
 
@@ -26,7 +26,7 @@ export function useSimulation(circuit: Circuit, sketches: Sketches) {
   const [burnt, setBurnt] = useState<string[]>([])
   const [strain, setStrain] = useState<Strain | null>(null)
   const boards = useBoards(circuit, sketches, running, burnt)
-  const { states, volts } = boards
+  const { states, measured } = boards
   const pins = useMemo(() => Object.fromEntries(Object.entries(states).map(([id, state]) => [id, state.pins])), [states])
 
   const simulate = useCallback(
@@ -36,8 +36,8 @@ export function useSimulation(circuit: Circuit, sketches: Sketches) {
 
   const currents = useMemo(() => simulate(circuit), [simulate, circuit])
   useEffect(() => {
-    volts.current = currents.volts
-  }, [volts, currents])
+    measured.current = currents
+  }, [measured, currents])
 
   // Code can turn the current off again right away, but the part still suffered.
   // So this remembers it until the circuit changes.

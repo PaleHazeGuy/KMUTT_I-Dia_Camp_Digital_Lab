@@ -112,6 +112,44 @@ describe('pins', () => {
   })
 })
 
+describe('a pin with nothing connected', () => {
+  const read = (setup: string, reading: string, volts: number | null = null, delay = 7) => {
+    const { program } = compile(`void setup() { Serial.begin(1000000); ${setup} } void loop() { Serial.println(${reading}); delay(${delay}); }`)
+    const machine = new Machine(program!, new Board(() => volts))
+    machine.run(3e6)
+    return { values: machine.board.printed.trim().split('\n').map(Number), floating: machine.board.floating }
+  }
+  const share = (values: number[]) => values.filter(Boolean).length / values.length
+
+  test('reads random values, and tells which pin it is', () => {
+    // 20 ms is exactly one round of the hum, and still has to jump around
+    for (const delay of [7, 20]) {
+      const { values, floating } = read('', 'digitalRead(2)', null, delay)
+      expect(share(values)).toBeGreaterThan(0.1)
+      expect(share(values)).toBeLessThan(0.9)
+      expect(floating).toEqual(['D2'])
+    }
+    const { values, floating } = read('', 'analogRead(A0)')
+    expect(new Set(values).size).toBeGreaterThan(50)
+    expect(floating).toEqual(['A0'])
+  })
+
+  test('INPUT_PULLUP keeps it HIGH, from the first read', () => {
+    const { values, floating } = read('pinMode(2, INPUT_PULLUP);', 'digitalRead(2)')
+    expect(share(values)).toBe(1)
+    expect(floating).toEqual([])
+  })
+
+  test('a connected pin is steady', () => {
+    expect(new Set(read('', 'analogRead(A0)', 2.5).values)).toEqual(new Set([512]))
+    expect(read('', 'digitalRead(2)', 0).floating).toEqual([])
+  })
+
+  test('reading it once for randomSeed is fine', () => {
+    expect(read('randomSeed(analogRead(A0));', '1').floating).toEqual([])
+  })
+})
+
 test('a loop that never ends does not hang', () => {
   const machine = start('void setup() { while (true) {} } void loop() {}')
   machine.run(16_000)

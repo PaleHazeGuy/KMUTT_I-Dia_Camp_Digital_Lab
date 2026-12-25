@@ -12,6 +12,8 @@ const MAX_PRINTED = 5000
 export interface BoardState {
   pins: PinStates
   printed: string
+  /** Pins the code reads while nothing is connected to them. */
+  floating: string[]
   /** What stopped the code while it ran. */
   problem: Problem | null
 }
@@ -19,7 +21,8 @@ export interface BoardState {
 /** Runs the code of every board in the circuit. */
 export function useBoards(circuit: Circuit, sketches: Sketches, running: boolean, burnt: string[]) {
   const [states, setStates] = useState<Record<string, BoardState>>({})
-  const volts = useRef<Currents['volts']>({})
+  /** The voltages in the circuit right now, for reading pins. */
+  const measured = useRef<Pick<Currents, 'volts' | 'groups'>>({ volts: {}, groups: {} })
   const boards = circuit.parts.flatMap((part) => {
     const board = findPart(part.type)?.board
     return board && !burnt.includes(part.id) ? [{ id: part.id, ...board, code: sketches.checked(part) }] : []
@@ -40,8 +43,9 @@ export function useBoards(circuit: Circuit, sketches: Sketches, running: boolean
     const start = ({ id, ground, power, code }: (typeof boards)[number]) => {
       const { program } = compile(code)
       const board = new Board((pin) => {
-        const at = volts.current[id]
+        const [at, groups] = [measured.current.volts[id], measured.current.groups[id]]
         if (!at) return 0
+        if (groups[pin] !== groups[ground]) return null
         // Like on the chip, everything is compared with the voltage of the board itself
         const full = at[power] - at[ground]
         return full > 0 ? ((at[pin] - at[ground]) / full) * 5 : 0
@@ -57,7 +61,7 @@ export function useBoards(circuit: Circuit, sketches: Sketches, running: boolean
           const { board, problem } = machine
           running.printed = (running.printed + board.printed).slice(-MAX_PRINTED)
           board.printed = ''
-          return [[id, { pins: board.look(machine.time), printed: running.printed, problem }]]
+          return [[id, { pins: board.look(machine.time), printed: running.printed, floating: board.floating, problem }]]
         }),
       )
       const text = JSON.stringify(next)
@@ -87,5 +91,5 @@ export function useBoards(circuit: Circuit, sketches: Sketches, running: boolean
     }
   }, [active])
 
-  return { states, volts }
+  return { states, measured }
 }
