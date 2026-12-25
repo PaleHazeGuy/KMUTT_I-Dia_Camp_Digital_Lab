@@ -1,30 +1,61 @@
 import { findPart, GRID, snap, type Point } from '@digital-lab/parts'
-import type { CircuitPart } from '@digital-lab/simulator'
-import { useEffect, useRef, useState, type PointerEvent } from 'react'
+import {
+  samePin,
+  wireAt,
+  type Circuit,
+  type CircuitPart,
+  type PinRef,
+  type Wire,
+  type WireColor,
+} from '@digital-lab/simulator'
+import { useEffect, useRef, useState, type MouseEvent, type PointerEvent } from 'react'
 import { useText } from '../i18n'
-import { DRAG_TYPE } from '../palette/Palette'
+import { MalePlug, Plug } from '../wires/Plug'
+import { findPin, pinsOf, wireExit, wireStart, type CanvasPin } from '../wires/plugs'
+import type { Wiring } from '../wires/useWiring'
+import { closestSegment, wirePath } from '../wires/wirePath'
+import { WireStroke, WireView, type WirePiece } from '../wires/WireView'
 import styles from './Canvas.module.css'
 import { PartView } from './PartView'
 import type { Viewport } from './useViewport'
 
 interface Props {
-  parts: CircuitPart[]
+  circuit: Circuit
   selectedId: string | null
+  selectedPiece: WirePiece | null
   viewport: Viewport
-  onSelect: (id: string | null) => void
+  wiring: Wiring
+  wireColor: (from: PinRef, to?: PinRef) => WireColor
+  onSelect: (id: string | null, piece?: WirePiece) => void
   onMove: (id: string, to: Point) => void
-  onDropPart: (type: string, at: Point) => void
+  onBend: (wireId: string, corners: Point[]) => void
 }
 
 type Drag =
-  | { kind: 'pan'; startX: number; startY: number; viewX: number; viewY: number }
+  | { kind: 'pan'; viewX: number; viewY: number }
   | { kind: 'part'; id: string; grab: Point; to: Point }
+  | { kind: 'corner'; wireId: string; corners: Point[]; index: number }
+  | { kind: 'wire' }
 
-export function Canvas({ parts, selectedId, viewport, onSelect, onMove, onDropPart }: Props) {
+type Preview = { kind: 'part'; id: string; to: Point } | { kind: 'wire'; id: string; corners: Point[] }
+
+// How close to a pin a click counts, in screen pixels
+const START_REACH = 11
+const SNAP_REACH = 20
+const DRAG_DISTANCE = 5
+
+const snapCorner = ({ x, y }: Point): Point => ({ x: snap(x * 2) / 2, y: snap(y * 2) / 2 })
+
+export function Canvas({ circuit, selectedId, selectedPiece, viewport, wiring, wireColor, ...on }: Props) {
   const text = useText()
   const { ref, view, toWorld, pan, zoomBy } = viewport
+  const { draft } = wiring
   const drag = useRef<Drag | null>(null)
-  const [moving, setMoving] = useState<{ id: string; to: Point } | null>(null)
+  const pressedAt = useRef<Point>({ x: 0, y: 0 })
+  const dragged = useRef(false)
+  const pressedCorner = useRef<{ wire: Wire; index: number } | null>(null)
+  const [preview, setPreview] = useState<Preview | null>(null)
+  const [pointer, setPointer] = useState<Point | null>(null)
 
   // React's onWheel is passive, so it can't stop the page from zooming
   useEffect(() => {
@@ -37,69 +68,161 @@ export function Canvas({ parts, selectedId, viewport, onSelect, onMove, onDropPa
     return () => svg.removeEventListener('wheel', onWheel)
   }, [ref, zoomBy])
 
-  const startPan = (event: PointerEvent) => {
-    if (event.button === 2) return
-    ref.current!.setPointerCapture(event.pointerId)
-    drag.current = { kind: 'pan', startX: event.clientX, startY: event.clientY, viewX: view.x, viewY: view.y }
-    onSelect(null)
+  const parts = circuit.parts.map((part) =>
+    preview?.kind === 'part' && preview.id === part.id ? { ...part, ...preview.to } : part,
+  )
+
+  const pins = pinsOf(parts)
+
+  const nearestPin = (at: Point, reach: number, among = pins) => {
+    let nearest: CanvasPin | null = null
+    let shortest = Math.min(reach / view.zoom, GRID * 1.5)
+    for (const pin of among) {
+      const gap = Math.hypot(pin.x - at.x, pin.y - at.y)
+      if (gap <= shortest) {
+        nearest = pin
+        shortest = gap
+      }
+    }
+    return nearest
   }
 
-  const startMove = (event: PointerEvent, part: CircuitPart) => {
+  const press = (event: PointerEvent, next: Drag) => {
+    ref.current!.setPointerCapture(event.pointerId)
+    pressedAt.current = { x: event.clientX, y: event.clientY }
+    dragged.current = false
+    pressedCorner.current = null
+    drag.current = next
+  }
+
+  // Runs before the parts and wires see the click, because pins win over what's under them
+  const pressWiring = (event: PointerEvent) => {
+    if (event.button !== 0) return
+    const at = toWorld(event.clientX, event.clientY)
+    const pin = nearestPin(at, draft ? SNAP_REACH : START_REACH)
+    if (!pin && !draft) return
+    event.stopPropagation()
+    press(event, { kind: 'wire' })
+    setPointer(at)
+    if (pin) wiring.choosePin(pin.ref)
+    else wiring.addCorner(snapCorner(at))
+  }
+
+  const pressBackground = (event: PointerEvent) => {
+    if (event.button === 2) return
+    press(event, { kind: 'pan', viewX: view.x, viewY: view.y })
+    on.onSelect(null)
+  }
+
+  const pressPart = (event: PointerEvent, part: CircuitPart) => {
     if (event.button !== 0) return
     event.stopPropagation()
-    ref.current!.setPointerCapture(event.pointerId)
     const at = toWorld(event.clientX, event.clientY)
-    drag.current = {
-      kind: 'part',
-      id: part.id,
-      grab: { x: at.x - part.x, y: at.y - part.y },
-      to: { x: part.x, y: part.y },
-    }
-    onSelect(part.id)
+    const grab = { x: at.x - part.x, y: at.y - part.y }
+    press(event, { kind: 'part', id: part.id, grab, to: { x: part.x, y: part.y } })
+    on.onSelect(part.id)
+  }
+
+  /** Clicking a wire picks the stretch under the pointer. Dragging it adds a bend there. */
+  const pressWire = (event: PointerEvent, wire: Wire, from: CanvasPin, to: CanvasPin) => {
+    if (event.button !== 0) return
+    event.stopPropagation()
+    const at = toWorld(event.clientX, event.clientY)
+    const index = closestSegment([wireStart(from), ...wire.corners, wireStart(to)], at)
+    press(event, { kind: 'corner', wireId: wire.id, corners: wire.corners.toSpliced(index, 0, at), index })
+    on.onSelect(wire.id, { kind: 'segment', index })
+  }
+
+  const pressPlug = (event: PointerEvent, wire: Wire) => {
+    if (event.button !== 0) return
+    event.stopPropagation()
+    press(event, { kind: 'wire' })
+    on.onSelect(wire.id)
+  }
+
+  const pressCorner = (event: PointerEvent, wire: Wire, index: number) => {
+    if (event.button !== 0) return
+    event.stopPropagation()
+    press(event, { kind: 'corner', wireId: wire.id, corners: wire.corners, index })
+    pressedCorner.current = { wire, index }
+    on.onSelect(wire.id, { kind: 'corner', index })
+  }
+
+  // Listens on the canvas, because pressing a corner captures the pointer there
+  const removeCorner = () => {
+    if (!pressedCorner.current) return
+    const { wire, index } = pressedCorner.current
+    on.onBend(wire.id, wire.corners.toSpliced(index, 1))
+    on.onSelect(wire.id)
+    pressedCorner.current = null
   }
 
   const move = (event: PointerEvent) => {
+    const at = toWorld(event.clientX, event.clientY)
+    if (draft) setPointer(at)
+
     const current = drag.current
     if (!current) return
-    if (current.kind === 'pan') {
-      pan(current.viewX + event.clientX - current.startX, current.viewY + event.clientY - current.startY)
-      return
+    const moveX = event.clientX - pressedAt.current.x
+    const moveY = event.clientY - pressedAt.current.y
+    if (Math.hypot(moveX, moveY) > DRAG_DISTANCE) dragged.current = true
+
+    if (current.kind === 'pan') pan(current.viewX + moveX, current.viewY + moveY)
+    if (current.kind === 'part') {
+      current.to = { x: snap(at.x - current.grab.x), y: snap(at.y - current.grab.y) }
+      setPreview({ kind: 'part', id: current.id, to: current.to })
     }
-    const at = toWorld(event.clientX, event.clientY)
-    current.to = { x: snap(at.x - current.grab.x), y: snap(at.y - current.grab.y) }
-    setMoving({ id: current.id, to: current.to })
+    if (current.kind === 'corner' && dragged.current) {
+      current.corners = current.corners.with(current.index, snapCorner(at))
+      setPreview({ kind: 'wire', id: current.wireId, corners: current.corners })
+    }
   }
 
-  const finish = () => {
+  const release = (event: PointerEvent) => {
     const current = drag.current
-    if (current?.kind === 'part') onMove(current.id, current.to)
-    cancel()
+    if (current?.kind === 'part') on.onMove(current.id, current.to)
+    if (current?.kind === 'corner' && dragged.current) {
+      on.onBend(current.wireId, current.corners)
+      on.onSelect(current.wireId, { kind: 'corner', index: current.index })
+    }
+    // Dragging from pin to pin works too
+    if (current?.kind === 'wire' && draft && dragged.current) {
+      const pin = nearestPin(toWorld(event.clientX, event.clientY), SNAP_REACH)
+      if (pin && !samePin(pin.ref, draft.from)) wiring.choosePin(pin.ref)
+    }
+    stop()
   }
 
-  const cancel = () => {
+  const stop = () => {
     drag.current = null
-    setMoving(null)
+    setPreview(null)
   }
+
+  const cancelWiring = (event: MouseEvent) => {
+    if (!draft) return
+    event.preventDefault()
+    wiring.cancel()
+  }
+
+  const start = draft && findPin(pins, draft.from)
+  const free = draft ? pins.filter((pin) => !wireAt(circuit, pin.ref) && !samePin(pin.ref, draft.from)) : []
+  const target = pointer && nearestPin(pointer, SNAP_REACH, free)
+  const draftColor = draft ? wireColor(draft.from, target?.ref) : 'green'
+  const looseEnd = pointer && snapCorner(pointer)
 
   return (
     <svg
       ref={ref}
-      className={styles.canvas}
+      className={draft ? `${styles.canvas} ${styles.wiring}` : styles.canvas}
       role="application"
       aria-label={text.canvas}
-      onPointerDown={startPan}
+      onPointerDownCapture={pressWiring}
+      onPointerDown={pressBackground}
       onPointerMove={move}
-      onPointerUp={finish}
-      onPointerCancel={cancel}
-      onDragOver={(event) => {
-        if (event.dataTransfer.types.includes(DRAG_TYPE)) event.preventDefault()
-      }}
-      onDrop={(event) => {
-        const type = event.dataTransfer.getData(DRAG_TYPE)
-        if (!type) return
-        event.preventDefault()
-        onDropPart(type, toWorld(event.clientX, event.clientY))
-      }}
+      onPointerUp={release}
+      onPointerCancel={stop}
+      onDoubleClick={removeCorner}
+      onContextMenu={cancelWiring}
     >
       <defs>
         <pattern
@@ -120,14 +243,54 @@ export function Canvas({ parts, selectedId, viewport, onSelect, onMove, onDropPa
           return (
             <PartView
               key={part.id}
-              part={moving?.id === part.id ? { ...part, ...moving.to } : part}
+              part={part}
               definition={definition}
               selected={part.id === selectedId}
-              onPointerDown={(event) => startMove(event, part)}
-              onFocus={() => onSelect(part.id)}
+              showPins={part.id === selectedId || !!draft}
+              targetPin={target?.ref.partId === part.id ? target.ref.pin : null}
+              onPointerDown={(event) => pressPart(event, part)}
+              onFocus={() => !draft && on.onSelect(part.id)}
+              onChoosePin={(pin) => wiring.choosePin({ partId: part.id, pin })}
             />
           )
         })}
+        {circuit.wires.map((wire) => {
+          const from = findPin(pins, wire.from)
+          const to = findPin(pins, wire.to)
+          if (!from || !to) return null
+          return (
+            <WireView
+              key={wire.id}
+              id={wire.id}
+              label={`${text.wire}, ${text.wireColors[wire.color]}`}
+              from={from}
+              to={to}
+              corners={preview?.kind === 'wire' && preview.id === wire.id ? preview.corners : wire.corners}
+              color={wire.color}
+              selected={wire.id === selectedId}
+              piece={wire.id === selectedId && wire.corners.length ? selectedPiece : null}
+              onWireDown={(event) => pressWire(event, wire, from, to)}
+              onPlugDown={(event) => pressPlug(event, wire)}
+              onCornerDown={(event, index) => pressCorner(event, wire, index)}
+              onFocus={() => !draft && wire.id !== selectedId && on.onSelect(wire.id)}
+            />
+          )
+        })}
+        {draft && start && (
+          <g className={styles.draft}>
+            <WireStroke
+              path={wirePath([
+                wireExit(start),
+                wireStart(start),
+                ...draft.corners,
+                ...(target ? [wireStart(target), wireExit(target)] : looseEnd ? [looseEnd] : []),
+              ])}
+              color={draftColor}
+            />
+            <Plug pin={start} color={draftColor} />
+            {target ? <Plug pin={target} color={draftColor} /> : looseEnd && <MalePlug at={looseEnd} color={draftColor} />}
+          </g>
+        )}
       </g>
     </svg>
   )

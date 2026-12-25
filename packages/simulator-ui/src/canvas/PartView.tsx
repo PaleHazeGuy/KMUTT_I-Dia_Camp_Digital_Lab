@@ -9,29 +9,48 @@ interface Props {
   part: CircuitPart
   definition: PartDefinition
   selected: boolean
+  /** Show the pins and let the keyboard reach them. */
+  showPins: boolean
+  /** The pin a wire would connect to right now. */
+  targetPin: string | null
   onPointerDown: (event: PointerEvent) => void
   onFocus: () => void
+  onChoosePin: (pin: string) => void
 }
 
-export function PartView({ part, definition, selected, onPointerDown, onFocus }: Props) {
+export function PartView({ part, definition, selected, showPins, targetPin, ...on }: Props) {
   const text = definition.text[useLanguage()]
   const { box, pins } = layoutOf(definition, part.settings)
   return (
     <g
-      className={selected ? `${styles.part} ${styles.selected}` : styles.part}
+      className={`${styles.part} ${selected ? styles.selected : ''} ${showPins ? styles.showPins : ''}`}
       transform={`translate(${part.x} ${part.y}) rotate(${part.rotation * 90})`}
       data-part={part.id}
-      role="button"
+      role="group"
       tabIndex={0}
       aria-label={text.name}
-      aria-pressed={selected}
-      onPointerDown={onPointerDown}
-      onFocus={onFocus}
+      onPointerDown={on.onPointerDown}
+      onFocus={on.onFocus}
     >
       <rect className={styles.outline} {...box} rx={6} />
       <PartDrawing definition={definition} settings={part.settings} {...box} />
       {pins.map((pin) => (
-        <circle key={pin.id} className={styles.pin} cx={pin.x} cy={pin.y} r={5}>
+        <circle
+          key={pin.id}
+          className={pin.id === targetPin ? `${styles.pin} ${styles.target}` : styles.pin}
+          cx={pin.x}
+          cy={pin.y}
+          r={pin.id === targetPin ? 8 : 5}
+          data-pin={pin.id}
+          role="button"
+          tabIndex={showPins ? 0 : -1}
+          aria-label={`${text.name}, ${text.pins[pin.id]}`}
+          onKeyDown={(event) => {
+            if (event.code !== 'Enter' && event.code !== 'Space') return
+            event.preventDefault()
+            on.onChoosePin(pin.id)
+          }}
+        >
           <title>{text.pins[pin.id]}</title>
         </circle>
       ))}

@@ -1,28 +1,55 @@
-import { boundsOf, centerOf, defaultSettings, findPart, rotateInPlace, snap, type Point } from '@digital-lab/parts'
+import { boundsOf, centerOf, defaultSettings, findPart, placeAround, rotateInPlace, type Point } from '@digital-lab/parts'
 import {
   addPart,
+  addWire,
+  canConnect,
   emptyCircuit,
   record,
   redo,
   removePart,
+  removeWire,
   startHistory,
   undo,
   updatePart,
+  updateWire,
+  wireAt,
   type Circuit,
+  type PinRef,
+  withoutSegment,
+  type Wire,
+  type WireColor,
 } from '@digital-lab/simulator'
 import { useState } from 'react'
+import { pinsOf, wireStart } from './wires/plugs'
+import type { WirePiece } from './wires/WireView'
 
 export function useCircuitEditor() {
   const [history, setHistory] = useState(() => startHistory(emptyCircuit))
-  const [selectedId, select] = useState<string | null>(null)
+  const [selection, setSelection] = useState<{ id: string | null; piece: WirePiece | null }>({ id: null, piece: null })
   const circuit = history.present
-  const selected = circuit.parts.find((part) => part.id === selectedId) ?? null
+  const selected = circuit.parts.find((part) => part.id === selection.id) ?? null
+  const selectedWire = circuit.wires.find((wire) => wire.id === selection.id) ?? null
+  // Undo can bring back a wire with fewer bends than when it was selected
+  const { piece } = selection
+  const selectedPiece = piece && selectedWire && piece.index < selectedWire.corners.length + (piece.kind === 'segment' ? 1 : 0) ? piece : null
+
+  const select = (id: string | null, piece: WirePiece | null = null) => setSelection({ id, piece })
 
   const change = (edit: (circuit: Circuit) => Circuit) => setHistory((old) => record(old, edit(old.present)))
+
+  const wireColor = (from: PinRef, to?: PinRef): WireColor => {
+    const colorAt = ({ partId, pin }: PinRef) => {
+      const part = circuit.parts.find((other) => other.id === partId)
+      return part && findPart(part.type)?.wireColors?.[pin]
+    }
+    return colorAt(from) ?? (to && colorAt(to)) ?? 'green'
+  }
 
   return {
     circuit,
     selected,
+    selectedWire,
+    selectedPiece,
     select,
     canUndo: history.past.length > 0,
     canRedo: history.future.length > 0,
@@ -35,6 +62,9 @@ export function useCircuitEditor() {
         return definition ? [boundsOf(definition, part.settings, part)] : []
       })
       if (!all.length) return null
+      const plugs = pinsOf(circuit.parts).filter((pin) => wireAt(circuit, pin.ref))
+      for (const { x, y } of [...plugs.map(wireStart), ...circuit.wires.flatMap((wire) => wire.corners)])
+        all.push({ left: x, top: y, right: x, bottom: y })
       return {
         left: Math.min(...all.map((box) => box.left)),
         top: Math.min(...all.map((box) => box.top)),
@@ -47,9 +77,7 @@ export function useCircuitEditor() {
       const definition = findPart(type)
       if (!definition) return
       const settings = defaultSettings(definition)
-      const center = centerOf(definition, settings)
-      let x = snap(middle.x) - center.x
-      let y = snap(middle.y) - center.y
+      let { x, y } = placeAround(definition, settings, middle)
       while (circuit.parts.some((part) => part.x === x && part.y === y)) {
         x += 32
         y += 32
@@ -77,8 +105,35 @@ export function useCircuitEditor() {
       change((old) => updatePart(old, selected.id, { settings: { ...selected.settings, [key]: value } }))
     },
 
+    wireColor,
+
+    connect(from: PinRef, to: PinRef, corners: Point[]) {
+      if (!canConnect(circuit, from, to)) return
+      const id = crypto.randomUUID()
+      change((old) => addWire(old, { id, from, to, corners, color: wireColor(from, to) }))
+    },
+
+    changeWire(id: string, changes: Partial<Pick<Wire, 'corners' | 'color'>>) {
+      change((old) => updateWire(old, id, changes))
+    },
+
+    /** Removes the selected part, bend or stretch of wire. A straight wire goes as a whole. */
     removeSelected() {
       if (selected) change((old) => removePart(old, selected.id))
+      if (!selectedWire) return
+      const { id, corners } = selectedWire
+      if (!selectedPiece || !corners.length) {
+        change((old) => removeWire(old, id))
+        return
+      }
+      const { kind, index } = selectedPiece
+      const left = kind === 'corner' ? corners.toSpliced(index, 1) : withoutSegment(corners, index)
+      change((old) => updateWire(old, id, { corners: left }))
+      select(id)
+    },
+
+    removeSelectedWire() {
+      if (selectedWire) change((old) => removeWire(old, selectedWire.id))
     },
   }
 }

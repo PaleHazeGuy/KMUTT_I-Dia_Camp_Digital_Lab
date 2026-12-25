@@ -8,6 +8,7 @@
     "typecheck": "tsc -p ."
   },
   "dependencies": {
-    "@digital-lab/shared": "*"
+    "@digital-lab/shared": "*",
+    "@digital-lab/simulator": "*"
   }
 }

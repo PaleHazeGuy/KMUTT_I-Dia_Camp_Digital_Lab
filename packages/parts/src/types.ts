@@ -1,4 +1,5 @@
 import type { Language } from '@digital-lab/shared'
+import type { WireColor } from '@digital-lab/simulator'
 
 export type Settings = Record<string, string>
 
@@ -21,6 +22,10 @@ export interface PartDefinition {
   text: Record<Language, PartText>
   /** Each one matches a data-terminal in the SVG. The first pin is the one that sits on the grid. */
   pins: string[]
+  /** male = legs or leads, female = holes. Wires get the opposite plug, so the two fit together. */
+  contact: 'male' | 'female'
+  /** Color a new wire gets when it starts or ends at this pin. */
+  wireColors?: Partial<Record<string, WireColor>>
   /** Canvas units per SVG unit. Breadboard holes are 16 canvas units apart. */
   scale: number
   svg: (settings: Settings) => string

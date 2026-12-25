@@ -45,9 +45,30 @@
   fill: transparent;
   stroke: transparent;
   stroke-width: 2;
+  outline: none;
+  cursor: crosshair;
 }
 
 .part:hover .pin,
-.selected .pin {
+.showPins .pin {
   stroke: var(--selected);
+}
+
+.pin:hover,
+.pin:focus-visible,
+.showPins .target {
+  fill: var(--selected);
+  fill-opacity: 0.4;
+  stroke: var(--selected);
+  stroke-width: 3;
+}
+
+.wiring,
+.wiring:active,
+.wiring * {
+  cursor: crosshair;
+}
+
+.draft {
+  pointer-events: none;
 }

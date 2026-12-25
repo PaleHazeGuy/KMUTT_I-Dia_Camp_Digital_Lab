@@ -1,15 +1,19 @@
 import { GRID } from '@digital-lab/parts'
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { Canvas } from './canvas/Canvas'
 import { useViewport } from './canvas/useViewport'
 import { useText } from './i18n'
 import { Inspector } from './inspector/Inspector'
-import { Palette } from './palette/Palette'
+import { WireInspector } from './inspector/WireInspector'
+import { Palette, type Spawn } from './palette/Palette'
+import { SpawnedPart } from './palette/SpawnedPart'
 import styles from './Simulator.module.css'
 import './theme/theme.css'
 import { useTheme } from './theme/useTheme'
 import { Toolbar } from './toolbar/Toolbar'
 import { useCircuitEditor } from './useCircuitEditor'
+import { useWiring } from './wires/useWiring'
+import { WiringHint } from './wires/WiringHint'
 
 const ARROWS: Record<string, [number, number]> = {
   ArrowLeft: [-1, 0],
@@ -21,16 +25,31 @@ const ARROWS: Record<string, [number, number]> = {
 export function Simulator() {
   const text = useText()
   const editor = useCircuitEditor()
+  const wiring = useWiring(editor)
   const viewport = useViewport()
   const { theme, toggleTheme } = useTheme()
+  const [spawn, setSpawn] = useState<Spawn | null>(null)
+
+  const dropSpawned = () => {
+    if (!spawn) return
+    // Letting go over a panel puts the part back
+    const under = document.elementFromPoint(spawn.clientX, spawn.clientY)
+    if (viewport.ref.current?.contains(under)) editor.add(spawn.type, viewport.toWorld(spawn.clientX, spawn.clientY))
+    setSpawn(null)
+  }
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.target instanceof HTMLElement && event.target.closest('textarea, input:not([type=radio])')) return
       // event.code is the physical key, so shortcuts still work on a Thai keyboard layout
-      if (event.ctrlKey || event.metaKey) {
-        if (event.code === 'KeyZ') event.shiftKey ? editor.redo() : editor.undo()
-        else if (event.code === 'KeyY') editor.redo()
+      const undoKey = (event.ctrlKey || event.metaKey) && event.code === 'KeyZ' && !event.shiftKey
+      if (wiring.draft) {
+        if (event.code === 'Escape' || event.code === 'Delete') wiring.cancel()
+        else if (event.code === 'Backspace' || undoKey) wiring.stepBack()
+        else return
+      } else if (event.ctrlKey || event.metaKey) {
+        if (undoKey) editor.undo()
+        else if (event.code === 'KeyZ' || event.code === 'KeyY') editor.redo()
         else return
       } else if (event.code === 'KeyR') editor.rotateSelected()
       else if (event.code === 'Delete' || event.code === 'Backspace') editor.removeSelected()
@@ -38,8 +57,7 @@ export function Simulator() {
       else if (event.code in ARROWS && editor.selected && !(event.target instanceof HTMLInputElement)) {
         const [x, y] = ARROWS[event.code]
         editor.move(editor.selected.id, { x: editor.selected.x + x * GRID, y: editor.selected.y + y * GRID })
-      }
-      else return
+      } else return
       event.preventDefault()
     }
     window.addEventListener('keydown', onKeyDown)
@@ -49,12 +67,15 @@ export function Simulator() {
   return (
     <div className={styles.layout}>
       <Canvas
-        parts={editor.circuit.parts}
-        selectedId={editor.selected?.id ?? null}
+        circuit={editor.circuit}
+        selectedId={(editor.selected ?? editor.selectedWire)?.id ?? null}
+        selectedPiece={editor.selectedPiece}
         viewport={viewport}
+        wiring={wiring}
+        wireColor={editor.wireColor}
         onSelect={editor.select}
         onMove={editor.move}
-        onDropPart={editor.add}
+        onBend={(id, corners) => editor.changeWire(id, { corners })}
       />
       {!editor.circuit.parts.length && (
         <div className={styles.empty}>
@@ -76,7 +97,12 @@ export function Simulator() {
         />
       </div>
       <aside className={styles.palette}>
-        <Palette onAdd={(type) => editor.add(type, viewport.worldCenter())} />
+        <Palette
+          onAdd={(type) => editor.add(type, viewport.worldCenter())}
+          onDrag={setSpawn}
+          onDrop={dropSpawned}
+          onCancel={() => setSpawn(null)}
+        />
       </aside>
       {editor.selected && (
         <aside className={styles.inspector}>
@@ -88,6 +114,23 @@ export function Simulator() {
           />
         </aside>
       )}
+      {editor.selectedWire && (
+        <aside className={styles.inspector}>
+          <WireInspector
+            wire={editor.selectedWire}
+            onColor={(color) => editor.changeWire(editor.selectedWire!.id, { color })}
+            piece={editor.selectedPiece}
+            onDeletePiece={editor.removeSelected}
+            onDelete={editor.removeSelectedWire}
+          />
+        </aside>
+      )}
+      {wiring.draft && (
+        <div className={styles.hint}>
+          <WiringHint pinTaken={wiring.draft.pinTaken} onCancel={wiring.cancel} />
+        </div>
+      )}
+      {spawn && <SpawnedPart spawn={spawn} viewport={viewport} />}
     </div>
   )
 }

@@ -11,6 +11,8 @@
   font: inherit;
   font-weight: 550;
   cursor: grab;
+  /* Sideways drags take a part out, up and down still scrolls on touch screens */
+  touch-action: pan-y;
   transition:
     background 0.15s,
     transform 0.15s;
@@ -21,6 +23,7 @@
 }
 
 .item:active {
+  cursor: grabbing;
   transform: scale(0.97);
 }
 

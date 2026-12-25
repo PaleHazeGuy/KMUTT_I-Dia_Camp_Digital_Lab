@@ -24,4 +24,8 @@ src/
 5. Add the part to the list in `src/registry.ts`.
 6. Run `npm test` and `npm run dev:simulation`.
 
+Set `contact` to `male` if the part has legs, or `female` if it has holes. Wires then get the matching plug.
+
+If a pin should give new wires a certain color, like red for +, set `wireColors`.
+
 The parts list, canvas and settings panel read the definition, so there is nothing to change in them. For a part with settings, look at `src/battery/` or `src/slide-switch/`.

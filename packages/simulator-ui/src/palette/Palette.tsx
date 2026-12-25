@@ -1,13 +1,31 @@
 import { defaultSettings, PARTS } from '@digital-lab/parts'
+import { useRef } from 'react'
 import { PartDrawing } from '../canvas/PartDrawing'
 import { Panel } from '../components/Panel'
 import { useLanguage, useText } from '../i18n'
 import styles from './Palette.module.css'
 
-export const DRAG_TYPE = 'application/x-digital-lab-part'
+const DRAG_DISTANCE = 5
 
-export function Palette({ onAdd }: { onAdd: (type: string) => void }) {
+export interface Spawn {
+  type: string
+  clientX: number
+  clientY: number
+}
+
+interface Props {
+  onAdd: (type: string) => void
+  /** Called while a part is dragged out of the list. */
+  onDrag: (spawn: Spawn) => void
+  onDrop: () => void
+  onCancel: () => void
+}
+
+export function Palette({ onAdd, onDrag, onDrop, onCancel }: Props) {
   const language = useLanguage()
+  const pressed = useRef<{ x: number; y: number } | null>(null)
+  const dragging = useRef(false)
+
   return (
     <Panel title={useText().parts}>
       {PARTS.map((part) => (
@@ -15,12 +33,31 @@ export function Palette({ onAdd }: { onAdd: (type: string) => void }) {
           key={part.type}
           type="button"
           className={styles.item}
-          draggable
-          onDragStart={(event) => {
-            event.dataTransfer.setData(DRAG_TYPE, part.type)
-            event.dataTransfer.effectAllowed = 'copy'
+          onPointerDown={(event) => {
+            if (event.button !== 0) return
+            event.currentTarget.setPointerCapture(event.pointerId)
+            pressed.current = { x: event.clientX, y: event.clientY }
+            dragging.current = false
           }}
-          onClick={() => onAdd(part.type)}
+          onPointerMove={({ clientX, clientY }) => {
+            if (!pressed.current) return
+            const distance = Math.hypot(clientX - pressed.current.x, clientY - pressed.current.y)
+            if (distance > DRAG_DISTANCE) dragging.current = true
+            if (dragging.current) onDrag({ type: part.type, clientX, clientY })
+          }}
+          onPointerUp={() => {
+            pressed.current = null
+            if (dragging.current) onDrop()
+          }}
+          onPointerCancel={() => {
+            pressed.current = null
+            onCancel()
+          }}
+          onClick={() => {
+            // Dragging ends with a click too
+            if (!dragging.current) onAdd(part.type)
+            dragging.current = false
+          }}
         >
           <PartDrawing className={styles.drawing} definition={part} settings={defaultSettings(part)} aria-hidden />
           {part.text[language].name}

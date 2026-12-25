@@ -6,6 +6,7 @@ export const slideSwitch: PartDefinition = {
   type: 'slide-switch',
   text,
   pins: ['L', 'COM', 'R'],
+  contact: 'male',
   scale: 32 / 24,
   settings: [{ key: 'position', options: ['left', 'right'], default: 'left' }],
   svg: () => svg,

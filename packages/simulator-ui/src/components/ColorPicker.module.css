@@ -1,0 +1,48 @@
+.field {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.legend {
+  margin: 0 4px 6px;
+  padding: 0;
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
+.colors {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+}
+
+.color {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 36px;
+  cursor: pointer;
+}
+
+.color input {
+  position: absolute;
+  opacity: 0;
+}
+
+.color span {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px var(--wire-edge);
+}
+
+.color input:checked + span {
+  outline: 3px solid var(--selected);
+  outline-offset: 2px;
+}
+
+.color input:focus-visible + span {
+  outline: 3px solid var(--text);
+  outline-offset: 2px;
+}

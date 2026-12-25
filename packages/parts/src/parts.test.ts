@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { boundsOf, centerOf, GRID, layoutOf, PARTS, defaultSettings, rotateInPlace } from '.'
+import { boundsOf, centerOf, defaultSettings, findPart, GRID, layoutOf, PARTS, placePins, rotateInPlace } from '.'
 
 test('part types are unique', () => {
   expect(new Set(PARTS.map((part) => part.type)).size).toBe(PARTS.length)
@@ -54,4 +54,13 @@ describe.each(PARTS)('$type', (part) => {
     }
     expect(place).toEqual(start)
   })
+})
+
+test('wires leave the pins away from the part', () => {
+  const outOf = (type: string, settings: Record<string, string>, rotation: number) =>
+    placePins(findPart(type)!, settings, { x: 0, y: 0, rotation }).map(({ out }) => [out.x + 0, out.y + 0])
+  expect(outOf('led', {}, 0)).toEqual([[0, 1], [0, 1]])
+  expect(outOf('led', {}, 1)).toEqual([[-1, 0], [-1, 0]])
+  expect(outOf('battery', { cells: '2' }, 0)).toEqual([[0, -1], [0, -1]])
+  expect(outOf('battery', { cells: '1' }, 0)).toEqual([[0, -1], [0, 1]])
 })

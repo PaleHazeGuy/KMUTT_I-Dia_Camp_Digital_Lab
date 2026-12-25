@@ -45,6 +45,20 @@
   flex: 1;
 }
 
+.hint {
+  position: absolute;
+  right: 14px;
+  bottom: 14px;
+  left: 14px;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.hint > * {
+  pointer-events: auto;
+}
+
 .empty {
   position: absolute;
   inset: 44% 0 auto;

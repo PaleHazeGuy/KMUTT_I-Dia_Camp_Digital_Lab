@@ -1,0 +1,58 @@
+.wire {
+  cursor: pointer;
+  outline: none;
+}
+
+.wire path,
+.stroke path {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.stroke {
+  pointer-events: none;
+}
+
+.hit {
+  stroke: transparent;
+  stroke-width: 16;
+}
+
+.halo {
+  stroke: transparent;
+  stroke-width: 13;
+}
+
+.wire:hover .halo {
+  stroke: var(--grid-dot);
+}
+
+.selected .halo,
+.selected:hover .halo,
+.wire:focus-visible .halo {
+  stroke: var(--selected);
+  stroke-opacity: 0.35;
+}
+
+.wire .piece {
+  stroke: var(--selected);
+  stroke-width: 13;
+}
+
+.edge {
+  stroke: var(--wire-edge);
+  stroke-width: 9;
+}
+
+.corner {
+  fill: #fff;
+  stroke: var(--selected);
+  stroke-width: 3;
+  cursor: move;
+}
+
+.corner.picked {
+  fill: var(--selected);
+  stroke: #fff;
+}

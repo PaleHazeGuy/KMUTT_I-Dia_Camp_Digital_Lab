@@ -6,6 +6,7 @@ export const led: PartDefinition = {
   type: 'led',
   text,
   pins: ['anode', 'cathode'],
+  contact: 'male',
   scale: 16 / 29,
   svg: () => svg,
 }

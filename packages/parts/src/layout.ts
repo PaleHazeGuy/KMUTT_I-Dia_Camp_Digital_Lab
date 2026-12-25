@@ -54,6 +54,35 @@ export function layoutOf(definition: PartDefinition, settings: Settings) {
   }
 }
 
+export interface PlacedPin extends Point {
+  id: string
+  contact: PartDefinition['contact']
+  /** Points away from the part, the way a wire leaves the pin. */
+  out: Point
+}
+
+/** Where each pin of a placed part is on the canvas. */
+export function placePins(definition: PartDefinition, settings: Settings, place: Placement): PlacedPin[] {
+  const { box, pins } = layoutOf(definition, settings)
+  return pins.map((pin) => {
+    const sides = [
+      { gap: pin.y - box.y, out: { x: 0, y: -1 } },
+      { gap: box.y + box.height - pin.y, out: { x: 0, y: 1 } },
+      { gap: pin.x - box.x, out: { x: -1, y: 0 } },
+      { gap: box.x + box.width - pin.x, out: { x: 1, y: 0 } },
+    ]
+    const nearest = sides.reduce((a, b) => (b.gap < a.gap ? b : a))
+    const { x, y } = turn(pin, place.rotation)
+    return {
+      id: pin.id,
+      contact: definition.contact,
+      x: place.x + x,
+      y: place.y + y,
+      out: turn(nearest.out, place.rotation),
+    }
+  })
+}
+
 /** The area a placed part covers on the canvas. */
 export function boundsOf(definition: PartDefinition, settings: Settings, place: Placement) {
   const { box } = layoutOf(definition, settings)
@@ -70,6 +99,12 @@ export function boundsOf(definition: PartDefinition, settings: Settings, place: 
 export function centerOf(definition: PartDefinition, settings: Settings): Point {
   const { box } = layoutOf(definition, settings)
   return { x: snap(box.x + box.width / 2), y: snap(box.y + box.height / 2) }
+}
+
+/** Puts the middle of a new part at a point, with its first pin on the grid. */
+export function placeAround(definition: PartDefinition, settings: Settings, middle: Point): Point {
+  const center = centerOf(definition, settings)
+  return { x: snap(middle.x) - center.x, y: snap(middle.y) - center.y }
 }
 
 /** Turns a part a quarter clockwise around its middle and keeps its first pin on the grid. */

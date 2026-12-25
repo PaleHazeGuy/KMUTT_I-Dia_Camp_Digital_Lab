@@ -13,6 +13,8 @@
   --accent: #0071e3;
   --selected: #0a84ff;
   --selected-fill: rgb(10 132 255 / 10%);
+  --wire-edge: rgb(0 0 0 / 22%);
+  --plug-edge: #0c0d0e;
   --hint: #ffc94d;
   --correct: #2e9e5b;
   --wrong: #d64545;
@@ -38,6 +40,8 @@
   --accent: #2997ff;
   --selected: #2997ff;
   --selected-fill: rgb(41 151 255 / 18%);
+  --wire-edge: rgb(255 255 255 / 40%);
+  --plug-edge: #7d8085;
   --hint: #ffd26a;
   --correct: #62cf8c;
   --wrong: #ff8a80;
