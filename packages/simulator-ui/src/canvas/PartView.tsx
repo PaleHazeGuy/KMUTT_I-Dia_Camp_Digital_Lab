@@ -33,7 +33,7 @@ export function PartView({ part, definition, burnt, shaking, current, selected, 
   const text = definition.text[useLanguage()]
   const { box, pins } = layoutOf(definition, part.settings)
   const hasHoles = definition.contact === 'female'
-  const joined = hasHoles && activePin && definition.electrics(part.settings).find((it) => it.kind === 'join' && it.pins.includes(activePin))
+  const joined = hasHoles && activePin && definition.electrics(part.settings).find((it) => it.kind === 'join' && !it.hidden && it.pins.includes(activePin))
   return (
     <g
       className={`${styles.part} ${selected ? styles.selected : ''} ${showPins ? styles.showPins : ''} ${pressable ? styles.pressable : ''} ${shaking ? shake.shaking : ''}`}
@@ -69,7 +69,7 @@ export function PartView({ part, definition, burnt, shaking, current, selected, 
         />
       )}
       {/* A ring around all 400 holes of a breadboard would be too much */}
-      {pins.filter(({ id }) => !hasHoles || id === activePin).map((pin) => (
+      {pins.filter(({ id }) => pins.length < 100 || id === activePin).map((pin) => (
         <circle
           key={pin.id}
           className={pin.id === activePin ? `${styles.pin} ${styles.active}` : styles.pin}

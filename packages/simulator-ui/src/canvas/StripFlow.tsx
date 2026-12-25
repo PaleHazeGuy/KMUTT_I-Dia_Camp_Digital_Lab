@@ -5,10 +5,10 @@ import styles from './Canvas.module.css'
 
 /** Electrons moving through the metal inside a breadboard. */
 export function StripFlow({ strips, pins }: { strips: Currents['strips']; pins: CanvasPin[] }) {
-  return strips.map(({ partId, from, to, amps }) => {
+  return strips.map(({ partId, from, to, amps, hidden }) => {
     const start = findPin(pins, { partId, pin: from })
     const end = findPin(pins, { partId, pin: to })
-    if (start?.contact !== 'female' || !end || !isFlowing(amps)) return null
+    if (hidden || start?.contact !== 'female' || !end || !isFlowing(amps)) return null
     const path = `M${start.x} ${start.y}L${end.x} ${end.y}`
     return (
       <g key={`${partId} ${from} ${to}`} data-strip={`${from} ${to}`}>

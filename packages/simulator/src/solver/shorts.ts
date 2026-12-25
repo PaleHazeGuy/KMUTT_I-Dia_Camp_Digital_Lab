@@ -7,13 +7,13 @@ export type ShortSpot = { wireId: string } | Currents['strips'][number]
 /** Amps. A short circuit carries far more than this, normal parts far less. */
 const HUGE = 0.5
 
-/** Follows the short from plus to minus and picks the middle of it, which is where the two sides meet. */
+/** Follows the short from one power pin to another and picks the middle of it, which is where the two sides meet. */
 export function findShortSpot(
   circuit: Circuit,
   currents: Currents,
   contacts: [PinRef, PinRef][],
-  plus: PinRef,
-  minus: PinRef,
+  start: PinRef,
+  end: PinRef,
 ): ShortSpot | null {
   const key = ({ partId, pin }: PinRef) => `${partId} ${pin}`
   const links: { a: string; b: string; spot?: ShortSpot }[] = contacts.map(([a, b]) => ({ a: key(a), b: key(b) }))
@@ -22,12 +22,12 @@ export function findShortSpot(
       links.push({ a: key(from), b: key(to), spot: { wireId: id } })
   for (const strip of currents.strips) {
     const { partId, from, to, amps } = strip
-    if (Math.abs(amps) > HUGE) links.push({ a: key({ partId, pin: from }), b: key({ partId, pin: to }), spot: strip })
+    if (Math.abs(amps) > HUGE) links.push({ a: key({ partId, pin: from }), b: key({ partId, pin: to }), spot: strip.hidden ? undefined : strip })
   }
 
-  const paths = new Map<string, ShortSpot[]>([[key(plus), []]])
+  const paths = new Map<string, ShortSpot[]>([[key(start), []]])
   for (const [pin, path] of paths) {
-    if (pin === key(minus)) return path[Math.floor(path.length / 2)] ?? null
+    if (pin === key(end)) return path[Math.floor(path.length / 2)] ?? null
     for (const { a, b, spot } of links) {
       const next = a === pin ? b : b === pin ? a : null
       if (next && !paths.has(next)) paths.set(next, spot ? [...path, spot] : path)

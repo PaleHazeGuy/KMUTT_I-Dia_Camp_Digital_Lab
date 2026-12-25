@@ -26,7 +26,7 @@ src/
 
 Set `contact` to `male` if the part has legs, or `female` if it has holes. Wires then get the matching plug.
 
-`electrics` says how the part behaves: `join` for pins connected by metal, `battery`, `resistor` or `led`. `limit` says how much current is too much. `live` turns the current through the part into CSS variables, so the SVG can show it. The LED uses it to glow.
+`electrics` says how the part behaves: `join` for pins connected by metal, `battery`, `resistor` or `led`. Metal that should not show on the canvas, like the GND pins of the Arduino, gets `hidden: true`. `limit` says how much current is too much. `live` turns the current through the part into CSS variables, so the SVG can show it. The LED uses it to glow.
 
 If clicking the part does something while the simulation runs, `press` returns its new settings. The slide switch uses it to flip.
 

@@ -2,21 +2,30 @@ import { isPlugged, type Circuit, type CircuitPart, type PinRef } from '../circu
 
 /** How a part behaves electrically. Pins are pin ids of that part. */
 export type Element =
-  /** Pins joined by metal, like a closed switch or a row of a breadboard. */
-  | { kind: 'join'; pins: string[] }
+  /** Pins joined by metal, like a closed switch or a row of a breadboard. `hidden` metal is not shown on the canvas. */
+  | { kind: 'join'; pins: string[]; hidden?: boolean }
   /** `ohms` is the resistance inside the battery. */
   | { kind: 'battery'; plus: string; minus: string; volts: number; ohms: number }
   | { kind: 'resistor'; a: string; b: string; ohms: number }
   /** Blocks until it gets `volts`, then only `ohms` holds the current back. */
   | { kind: 'led'; anode: string; cathode: string; volts: number; ohms: number }
 
+/** Joined metal between two pins of a part. */
+interface Strip {
+  partId: string
+  from: string
+  to: string
+  hidden?: boolean
+}
+
 /** In amps, by id. */
 export interface Currents {
+  /** For a part with several currents, the biggest one. */
   parts: Record<string, number>
   /** Positive when the current goes from the `from` end to the `to` end. */
   wires: Record<string, number>
   /** Inside joined pins: from one pin that is in use to the next. */
-  strips: { partId: string; from: string; to: string; amps: number }[]
+  strips: (Strip & { amps: number })[]
 }
 
 interface Branch {
@@ -34,7 +43,7 @@ interface Branch {
 /** A wire, or two other things that touch. */
 interface Metal {
   wireId?: string
-  strip?: { partId: string; from: string; to: string }
+  strip?: Strip
   a: string
   b: string
 }
@@ -68,7 +77,7 @@ export function solve(
     const used = element.pins.filter((pin) => uses.get(key({ partId, pin }))! > 1)
     used.slice(1).forEach((to, index) => {
       const from = used[index]
-      metal.push({ strip: { partId, from, to }, a: key({ partId, pin: from }), b: key({ partId, pin: to }) })
+      metal.push({ strip: { partId, from, to, hidden: element.hidden }, a: key({ partId, pin: from }), b: key({ partId, pin: to }) })
     })
   }
 
@@ -116,7 +125,7 @@ export function solve(
   for (const { partId, kind, plusPin, minusPin, plus, minus, volts, ohms, on } of branches) {
     const across = voltages[plus] - voltages[minus]
     const amps = !on ? 0 : (kind === 'battery' ? volts - across : across - volts) / ohms
-    currents.parts[partId] = amps
+    if (Math.abs(amps) >= Math.abs(currents.parts[partId] ?? 0)) currents.parts[partId] = amps
     // A battery pushes current out of its plus pin, other parts take it in there
     const out = kind === 'battery' ? amps : -amps
     entering.set(plusPin, (entering.get(plusPin) ?? 0) + out)

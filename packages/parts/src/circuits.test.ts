@@ -189,3 +189,36 @@ test('finds the place that causes a short circuit', () => {
   expect(spot(['battery.positive switch.COM', 'switch.L battery.negative'])).toMatchObject({ partId: 'switch' })
   expect(spot(['battery.positive switch.COM', 'switch.R battery.negative'])).toBeNull()
 })
+
+describe('arduino', () => {
+  const uno: [string] = ['arduino-uno']
+  const led = (from: string, ground = 'GND-P1') =>
+    currents({ uno, r: ['resistor', { ohms: '220' }], led: ['led'] }, [`uno.${from} r.1`, 'r.2 led.anode', `led.cathode uno.${ground}`]).led
+
+  test('every hole is on the grid', () => {
+    const pins = placePins(findPart('arduino-uno')!, {}, { x: 0, y: 0, rotation: 0 })
+    expect(pins.filter(({ x, y }) => x % GRID || y % GRID)).toEqual([])
+  })
+
+  test('5V and 3.3V power a circuit through any GND', () => {
+    expect(led('5V')).toBeCloseTo(3.2 / 240.5, 3)
+    expect(led('5V', 'GND-D')).toBeCloseTo(3.2 / 240.5, 3)
+    expect(led('3V3', 'GND-P2')).toBeCloseTo(1.5 / 240.5, 3)
+    expect(led('D13')).toBe(0)
+  })
+
+  test('a normal circuit is fine, but a short is too much', () => {
+    const limit = findPart('arduino-uno')!.limit!.amps
+    const amps = (...wires: string[]) => currents({ uno, r: ['resistor', { ohms: '220' }] }, wires).uno
+    expect(Math.abs(amps())).toBeCloseTo(0.05, 3)
+    expect(Math.abs(amps('uno.5V r.1', 'r.2 uno.GND-D'))).toBeLessThan(limit)
+    for (const wire of ['uno.5V uno.GND-D', 'uno.3V3 uno.GND-P1', 'uno.IOREF uno.GND-P2', 'uno.5V uno.3V3'])
+      expect(Math.abs(amps(wire))).toBeGreaterThan(limit)
+  })
+
+  test('the short is in the wire, not in the hidden metal of the board', () => {
+    const circuit = build({ uno }, ['uno.IOREF uno.GND-D'])
+    const at = (pin: string) => ({ partId: 'uno', pin })
+    expect(findShortSpot(circuit, solve(circuit, electricsOf), [], at('5V'), at('GND-P1'))).toEqual({ wireId: '0' })
+  })
+})

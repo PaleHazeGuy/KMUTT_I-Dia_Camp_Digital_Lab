@@ -31,12 +31,19 @@ export function useSimulation(circuit: Circuit) {
       const contacts = contactsOf(circuit.parts)
       const works = (part: CircuitPart) => isSource(part) || !burnt.includes(part.id)
       const currents = solve(circuit, (part) => (works(part) ? electricsOf(part) : []), contacts)
-      for (const source of overloaded(circuit, currents).filter(isSource)) {
-        const supply = electricsOf(source).find((element) => element.kind === 'battery')
-        if (!supply) continue
-        const [plus, minus] = [supply.plus, supply.minus].map((pin) => ({ partId: source.id, pin }))
-        const spot = findShortSpot(circuit, currents, contacts, plus, minus)
-        if (spot) return spot
+      const supplies = circuit.parts.flatMap((part) =>
+        electricsOf(part).flatMap((it) =>
+          it.kind === 'battery' ? [{ plus: { partId: part.id, pin: it.plus }, minus: { partId: part.id, pin: it.minus } }] : [],
+        ),
+      )
+      const tooMuch = overloaded(circuit, currents).map(({ id }) => id)
+      for (const supply of supplies.filter(({ plus }) => tooMuch.includes(plus.partId))) {
+        // Mostly + to −, but joining 5V and 3.3V is a short circuit too
+        const ends = [supply.minus, ...supplies.filter((other) => other !== supply).flatMap(({ plus, minus }) => [plus, minus])]
+        for (const end of ends) {
+          const spot = findShortSpot(circuit, currents, contacts, supply.plus, end)
+          if (spot) return spot
+        }
       }
       return null
     },

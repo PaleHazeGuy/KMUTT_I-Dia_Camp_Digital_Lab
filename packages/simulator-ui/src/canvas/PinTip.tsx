@@ -6,6 +6,8 @@ import type { Viewport } from './useViewport'
 
 const GAP = 16
 const ROOM = { width: 270, height: 150 }
+/** Keeps the names printed next to the holes readable. */
+const LABELS = 48
 
 interface Props {
   pin: CanvasPin
@@ -30,6 +32,8 @@ export function PinTip({ pin, definition, taken, viewport }: Props) {
   const [toX, toY] = [x + pin.out.x * ROOM.width, y + pin.out.y * ROOM.height]
   const flip = toX < 0 || toX > clientWidth || toY < 0 || toY > clientHeight ? -1 : 1
   const side = { x: pin.out.x * flip, y: pin.out.y * flip }
+  // No room outside the board, so go over it, but not over the pin and its name
+  const back = pin.contact === 'female' && flip < 0 ? (inset + LABELS) * view.zoom : 0
   const edge = ROOM.width / 2
   const left = side.x ? x : Math.min(clientWidth - edge, Math.max(edge, x))
 
@@ -37,8 +41,8 @@ export function PinTip({ pin, definition, taken, viewport }: Props) {
     <div
       className={styles.tip}
       style={{
-        left: left + side.x * GAP,
-        top: y + side.y * GAP,
+        left: left + side.x * (GAP + back),
+        top: y + side.y * (GAP + back),
         translate: `${(side.x - 1) * 50}% ${(side.y - 1) * 50}%`,
       }}
       aria-hidden
