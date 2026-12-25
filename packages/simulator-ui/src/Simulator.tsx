@@ -1,4 +1,4 @@
-import { findPart, GRID, type Point } from '@digital-lab/parts'
+import { checkBeforeUpload, findPart, GRID, type Point } from '@digital-lab/parts'
 import { compile, updatePart, type CircuitPart } from '@digital-lab/simulator'
 import { useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { Button } from './components/Button'
@@ -9,6 +9,7 @@ import { Resizer } from './components/Resizer'
 import { Legend } from './components/Legend'
 import { CodePanel } from './code/CodePanel'
 import { useSketches } from './code/useSketches'
+import { useSafety } from './code/useSafety'
 import { useUpload } from './code/useUpload'
 import { useText } from './i18n'
 import { GroupInspector } from './inspector/GroupInspector'
@@ -58,6 +59,7 @@ export function Simulator() {
   }, [editor.circuit, touched])
   const simulation = useSimulation(liveCircuit, sketches)
   const upload = useUpload()
+  const [safe, setSafe] = useSafety()
   const [codeOpen, setCodeOpen] = useState(false)
   const [codeWidth, setCodeWidth] = useSize('code-width', CODE_WIDTH)
   const codeSpace = () => (codeOpen ? Math.min(codeWidth, maxCodeWidth()) : 0)
@@ -101,6 +103,10 @@ export function Simulator() {
   const { circuit } = editor
   const { codes: changedCodes } = sketches
   useEffect(() => saveWork({ circuit, codes: changedCodes }), [circuit, changedCodes])
+
+  // Maybe it is fixed now
+  const unblock = useEffectEvent(upload.unblock)
+  useEffect(() => unblock(), [circuit, changedCodes, safe])
 
   // Saved work can be anywhere on the canvas. Already in view when the page appears
   const lookAtSaved = useEffectEvent(() => {
@@ -317,8 +323,13 @@ export function Simulator() {
             running={simulation.running}
             state={board ? simulation.boards[board.id] : undefined}
             upload={upload}
+            parts={circuit.parts}
+            safe={safe}
+            onSafe={setSafe}
             onUpload={() => {
               if (!board) return
+              const finding = safe && checkBeforeUpload(circuit, board.id, sketches.written(board))[0]
+              if (finding) return upload.block(finding)
               // So the Serial Monitor shows the real board
               if (simulation.running) simulation.toggle()
               upload.upload(sketches.written(board))

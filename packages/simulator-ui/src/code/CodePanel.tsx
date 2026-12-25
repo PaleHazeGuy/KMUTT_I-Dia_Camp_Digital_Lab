@@ -5,6 +5,7 @@ import { Button } from '../components/Button'
 import { Icon } from '../components/Icon'
 import { Panel } from '../components/Panel'
 import { Resizer } from '../components/Resizer'
+import { Switch } from '../components/Switch'
 import { SegmentedControl } from '../components/SegmentedControl'
 import { useLanguage, useText } from '../i18n'
 import { useSize } from '../useSize'
@@ -32,13 +33,17 @@ interface Props {
   running: boolean
   state?: BoardState
   upload: Upload
+  parts: CircuitPart[]
+  /** Check the circuit before every upload. */
+  safe: boolean
+  onSafe: (safe: boolean) => void
   onUpload: () => void
   onClearSimulated: () => void
   onChoose: (id: string) => void
   onAddBoard: () => void
 }
 
-export function CodePanel({ boards, board, sketches, running, state, upload, onUpload, onClearSimulated, onChoose, onAddBoard }: Props) {
+export function CodePanel({ boards, board, sketches, running, state, upload, parts, safe, onSafe, onUpload, onClearSimulated, onChoose, onAddBoard }: Props) {
   const text = useText()
   const language = useLanguage()
   const [jump, setJump] = useState(0)
@@ -71,6 +76,7 @@ export function CodePanel({ boards, board, sketches, running, state, upload, onU
   return (
     <Panel title={text.code} action={
         <>
+          <Switch label={text.safety} hint={text.safetyHint} on={safe} onChange={onSafe} />
           <Button className={styles.upload} title={text.uploadHint} disabled={upload.busy} onClick={onUpload}>
             <Icon name="upload" />
             {text.upload}
@@ -103,7 +109,7 @@ export function CodePanel({ boards, board, sketches, running, state, upload, onU
           </button>
         )}
       </div>
-      <UploadStatus upload={upload} hasMistake={!!mistake && !ONLY_REAL.includes(mistake.code)} />
+      <UploadStatus upload={upload} parts={parts} onShow={onChoose} hasMistake={!!mistake && !ONLY_REAL.includes(mistake.code)} />
       {(/\bSerial\b/.test(checked) || real) && (
         <section className={styles.serial} aria-label={text.serial}>
           <Resizer

@@ -52,7 +52,7 @@
 
 .upload {
   min-height: 34px;
-  margin: -6px 8px -6px auto;
+  margin: -6px 8px;
   padding: 4px 12px 4px 8px;
   font-size: 0.875rem;
 }

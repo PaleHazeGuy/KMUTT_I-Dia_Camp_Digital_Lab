@@ -1,3 +1,4 @@
+import type { Finding } from '@digital-lab/parts'
 import { baudOf, findBoards, flash, Link, listen, toHex, UploadError, type BoardPort } from '@digital-lab/uploader'
 import { useEffect, useRef, useState } from 'react'
 
@@ -9,6 +10,8 @@ type Status =
   | { step: 'choosing' | 'preparing' | 'done' }
   | { step: 'sending'; progress: number }
   | { step: 'failed'; error: UploadError }
+  /** The safety check found something, so nothing was sent. */
+  | { step: 'blocked'; finding: Finding }
 
 /** Puts code on a real Arduino and reads what it prints. */
 export function useUpload() {
@@ -16,7 +19,7 @@ export function useUpload() {
   /** null when no real board is connected. */
   const [printed, setPrinted] = useState<string | null>(null)
   const listening = useRef<Link | null>(null)
-  const busy = !!status && status.step !== 'failed' && status.step !== 'done'
+  const busy = !!status && !['failed', 'done', 'blocked'].includes(status.step)
 
   useEffect(() => {
     if (status?.step !== 'done') return
@@ -46,6 +49,8 @@ export function useUpload() {
     printed,
     clear: () => setPrinted((old) => old && ''),
     dismiss: () => setStatus(null),
+    block: (finding: Finding) => setStatus({ step: 'blocked', finding }),
+    unblock: () => setStatus((old) => (old?.step === 'blocked' ? null : old)),
     async upload(code: string) {
       if (busy) return
       setStatus({ step: 'choosing' })

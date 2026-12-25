@@ -1,6 +1,9 @@
+import { findPart, type Finding } from '@digital-lab/parts'
+import type { CircuitPart } from '@digital-lab/simulator'
 import { Button } from '../components/Button'
 import { Icon } from '../components/Icon'
-import { useText } from '../i18n'
+import { useLanguage, useText } from '../i18n'
+import type { UiText } from '../i18n/en'
 import styles from './UploadStatus.module.css'
 import type { Upload } from './useUpload'
 
@@ -9,9 +12,55 @@ const LINUX_COMMAND = 'sudo usermod -aG dialout $USER'
 const isLinux = /Linux/.test(navigator.userAgent) && !/Android/.test(navigator.userAgent)
 const isWindows = /Windows/.test(navigator.userAgent)
 
-export function UploadStatus({ upload: { status, dismiss }, hasMistake }: { upload: Upload; hasMistake: boolean }) {
+interface Props {
+  upload: Upload
+  /** The simulator already shows a mistake in the code. */
+  hasMistake: boolean
+  parts: CircuitPart[]
+  onShow: (partId: string) => void
+}
+
+function explain(finding: Finding, { findings }: UiText, nameOf: (partId: string) => string) {
+  const number = (pin: string) => pin.replace('D', '')
+  switch (finding.kind) {
+    case 'short':
+      return findings.short
+    case 'burns':
+      return findings.burns(nameOf(finding.partId))
+    case 'otherPin':
+      return findings.otherPin(nameOf(finding.partId), number(finding.pin), number(finding.used))
+    case 'noPinMode':
+    case 'nothingThere':
+      return findings[finding.kind](number(finding.pin))
+    case 'neverLights':
+    case 'unused':
+      return findings[finding.kind](nameOf(finding.partId), number(finding.pin))
+  }
+}
+
+export function UploadStatus({ upload: { status, dismiss }, hasMistake, parts, onShow }: Props) {
   const text = useText()
+  const language = useLanguage()
   if (!status) return null
+  const nameOf = (partId: string) => findPart(parts.find(({ id }) => id === partId)?.type ?? '')?.text[language].name ?? ''
+  if (status.step === 'blocked') {
+    const { finding } = status
+    return (
+      <div className={styles.status} role="alert">
+        <span className={styles.warning}>
+          <Icon name="warning" />
+        </span>
+        <span className={styles.message}>
+          <b>{text.notUploaded}</b> {explain(finding, text, nameOf)}
+        </span>
+        {'partId' in finding ? (
+          <Button onClick={() => onShow(finding.partId)}>{text.showMe}</Button>
+        ) : (
+          <Button onClick={dismiss}>{text.close}</Button>
+        )}
+      </div>
+    )
+  }
   if (status.step === 'failed') {
     const { code, detail, line } = status.error
     // The simulator already explains this one in easier words

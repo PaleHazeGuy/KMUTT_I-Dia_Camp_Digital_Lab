@@ -21,6 +21,10 @@ export class Board {
   /** Characters printed since the last look. */
   printed = ''
   baud = 0
+  /** Outputs that the code turned on or off. */
+  readonly written = new Set<number>()
+  /** The same, but for pins that are not an output. */
+  readonly writtenAsInput = new Set<number>()
   private pins = Array.from({ length: PIN_COUNT }, () => ({ mode: 'input' as PinState['mode'], level: 0, changes: 0, since: 0, total: 0 }))
   private lookedAt = 0
 
@@ -57,12 +61,14 @@ export class Board {
 
   digitalWrite(pin: number, high: boolean, now: number) {
     const { mode } = this.pins[pin]
+    ;(mode === 'output' ? this.written : this.writtenAsInput).add(pin)
     if (mode === 'output') this.change(pin, now, high ? 1 : 0)
     // Like on the real chip: HIGH on an input only turns on the weak resistor inside
     else this.setMode(pin, high ? 'pullup' : 'input', now)
   }
 
   analogWrite(pin: number, value: number, now: number) {
+    this.written.add(pin)
     this.setMode(pin, 'output', now)
     const level = Math.min(255, Math.max(0, value)) / 255
     // Pins without a ~ can only be on or off
