@@ -10,6 +10,7 @@ export const slideSwitch: PartDefinition = {
   scale: 32 / 24,
   settings: [{ key: 'position', options: ['left', 'right'], default: 'left' }],
   electrics: ({ position }) => [{ kind: 'join', a: 'COM', b: position === 'left' ? 'L' : 'R' }],
+  press: ({ position }) => ({ position: position === 'left' ? 'right' : 'left' }),
   svg: () => svg,
   attributes: ({ position }) => ({ 'data-switch-position': position }),
 }

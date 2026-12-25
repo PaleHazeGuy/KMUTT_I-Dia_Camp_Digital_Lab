@@ -30,6 +30,8 @@ export function Simulator() {
   const wiring = useWiring(editor)
   const viewport = useViewport()
   const { theme, toggleTheme } = useTheme()
+  const [running, setRunning] = useState(false)
+  const toggleRunning = () => setRunning((old) => !old)
   const [spawned, setSpawned] = useState<CircuitPart | null>(null)
 
   const dragSpawned = ({ type, clientX, clientY }: Spawn) => {
@@ -59,7 +61,8 @@ export function Simulator() {
       if (event.target instanceof HTMLElement && event.target.closest('textarea, input:not([type=radio])')) return
       // event.code is the physical key, so shortcuts still work on a Thai keyboard layout
       const undoKey = (event.ctrlKey || event.metaKey) && event.code === 'KeyZ' && !event.shiftKey
-      if (wiring.draft) {
+      if (event.code === 'KeyS' && !event.repeat && !event.ctrlKey && !event.metaKey) toggleRunning()
+      else if (wiring.draft) {
         if (event.code === 'Escape' || event.code === 'Delete') wiring.cancel()
         else if (event.code === 'Backspace' || undoKey) wiring.stepBack()
         else return
@@ -84,11 +87,13 @@ export function Simulator() {
     <div className={styles.layout}>
       <Canvas
         circuit={editor.circuit}
+        running={running}
         selectedIds={editor.selectedIds}
         selectedPiece={editor.selectedPiece}
         viewport={viewport}
         wiring={wiring}
         wireColor={editor.wireColor}
+        onPress={editor.press}
         onSelect={editor.select}
         onSelectMany={editor.selectMany}
         onMove={editor.move}
@@ -107,11 +112,13 @@ export function Simulator() {
           canRedo={editor.canRedo}
           zoom={viewport.view.zoom}
           theme={theme}
+          running={running}
           onUndo={editor.undo}
           onRedo={editor.redo}
           onHome={() => viewport.showAll(editor.bounds())}
           onZoom={viewport.zoomBy}
           onToggleTheme={toggleTheme}
+          onToggleRunning={toggleRunning}
         />
       </div>
       <aside className={styles.palette}>

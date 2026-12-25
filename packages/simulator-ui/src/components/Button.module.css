@@ -47,3 +47,12 @@
 .danger {
   color: var(--wrong-text);
 }
+
+.action {
+  background: var(--action);
+  color: #fff;
+}
+
+.action:hover:not(:disabled) {
+  background: var(--action-hover);
+}

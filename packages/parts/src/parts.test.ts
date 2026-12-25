@@ -27,6 +27,12 @@ describe.each(PARTS)('$type', (part) => {
       expect(setting.options).toContain(setting.default)
   })
 
+  test('pressing it gives valid settings', () => {
+    for (const settings of variants)
+      for (const setting of part.settings ?? [])
+        expect(setting.options).toContain({ ...settings, ...part.press?.(settings) }[setting.key])
+  })
+
   test('every language names all pins and settings', () => {
     for (const text of Object.values(part.text)) {
       expect(Object.keys(text.pins).sort()).toEqual([...part.pins].sort())

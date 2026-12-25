@@ -23,6 +23,8 @@ export const en = {
   hole: 'Hole',
   hasWire: 'Already has a wire.',
   cancel: 'Cancel',
+  start: 'Start Simulation',
+  stop: 'Stop Simulation',
   undo: 'Undo',
   redo: 'Redo',
   rotate: 'Rotate',

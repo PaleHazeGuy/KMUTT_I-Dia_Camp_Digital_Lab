@@ -7,6 +7,7 @@ import {
   wireAt,
   type Circuit,
   type CircuitPart,
+  type Currents,
   type LooseEnd,
   type PinRef,
   type Wire,
@@ -27,11 +28,13 @@ import type { Viewport } from './useViewport'
 
 interface Props {
   circuit: Circuit
+  running: boolean
   selectedIds: string[]
   selectedPiece: WirePiece | null
   viewport: Viewport
   wiring: Wiring
   wireColor: (from: PinRef, to?: PinRef) => WireColor
+  onPress: (part: CircuitPart) => void
   onSelect: (id: string | null, piece?: WirePiece) => void
   onSelectMany: (ids: string[]) => void
   onMove: (ids: string[], by: Point) => void
@@ -63,7 +66,7 @@ const isAdding = (event: PointerEvent) => event.shiftKey || event.ctrlKey || eve
 
 const snapCorner = ({ x, y }: Point): Point => ({ x: snap(x * 2) / 2, y: snap(y * 2) / 2 })
 
-export function Canvas({ circuit, selectedIds, selectedPiece, viewport, wiring, wireColor, ...on }: Props) {
+export function Canvas({ circuit, running, selectedIds, selectedPiece, viewport, wiring, wireColor, ...on }: Props) {
   const text = useText()
   const { ref, view, toWorld, pan, zoomBy } = viewport
   const { draft } = wiring
@@ -93,7 +96,7 @@ export function Canvas({ circuit, selectedIds, selectedPiece, viewport, wiring, 
     if (preview?.kind === 'move') return moveTogether(circuit, preview.ids, preview.by)
     return circuit
   }, [circuit, preview])
-  const currents = useMemo(() => solve(shown, electricsOf), [shown])
+  const currents: Currents = useMemo(() => (running ? solve(shown, electricsOf) : {}), [shown, running])
 
   const { parts } = shown
   const pins = pinsOf(parts)
@@ -187,7 +190,7 @@ export function Canvas({ circuit, selectedIds, selectedPiece, viewport, wiring, 
   const pressPart = (event: PointerEvent, part: CircuitPart) => {
     if (event.button !== 0 || pressGroup(event, part.id)) return
     event.stopPropagation()
-    press(event, { kind: 'move', ids: [part.id], by: { x: 0, y: 0 } })
+    press(event, { kind: 'move', ids: [part.id], by: { x: 0, y: 0 }, onClick: () => running && on.onPress(part) })
     on.onSelect(part.id)
   }
 
@@ -349,10 +352,12 @@ export function Canvas({ circuit, selectedIds, selectedPiece, viewport, wiring, 
               definition={definition}
               current={currents[part.id] ?? 0}
               selected={highlighted.includes(part.id)}
+              pressable={running && !!definition.press}
               showPins={part.id === onlyId || !!draft || !!pulled}
               activePin={[target?.ref, hovered].find((pin) => pin?.partId === part.id)?.pin ?? null}
               onPointerDown={(event) => pressPart(event, part)}
               onFocus={() => !draft && !drag.current && on.onSelect(part.id)}
+              onPress={() => on.onPress(part)}
               onChoosePin={(pin) => wiring.choosePin({ partId: part.id, pin })}
               onFocusPin={(pin) => hover(pin ? { partId: part.id, pin } : null)}
             />

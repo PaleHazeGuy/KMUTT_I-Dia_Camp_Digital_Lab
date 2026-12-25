@@ -11,6 +11,9 @@
   --text: #1d1d1f;
   --muted: #636368;
   --accent: #0071e3;
+  /* Dark enough for white text, in both themes */
+  --action: #0071e3;
+  --action-hover: #0064c8;
   --selected: #0a84ff;
   --selected-fill: rgb(10 132 255 / 10%);
   --swatch-edge: rgb(0 0 0 / 22%);

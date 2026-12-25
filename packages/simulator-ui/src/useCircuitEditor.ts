@@ -129,6 +129,12 @@ export function useCircuitEditor() {
       change((old) => updatePart(old, selected.id, { settings: { ...selected.settings, [key]: value } }))
     },
 
+    /** Clicking a part while the simulation runs. */
+    press(part: CircuitPart) {
+      const pressed = findPart(part.type)?.press?.(part.settings)
+      if (pressed) change((old) => updatePart(old, part.id, { settings: { ...part.settings, ...pressed } }))
+    },
+
     wireColor,
 
     connect(from: PinRef, to: PinRef, corners: Point[]) {

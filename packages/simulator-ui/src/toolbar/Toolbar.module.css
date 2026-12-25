@@ -42,19 +42,44 @@
   font-variant-numeric: tabular-nums;
 }
 
-@media (max-width: 960px) {
+/* Same size for Start and Stop, so nothing jumps */
+.run {
+  min-width: 182px;
+}
+
+@media (max-width: 1100px) {
   .brand {
     display: none;
   }
 }
 
 /* Icons only, but screen readers still get the words */
-@media (max-width: 720px) {
+@media (max-width: 880px) {
   .label {
     position: absolute;
     width: 1px;
     height: 1px;
     overflow: hidden;
     clip-path: inset(50%);
+  }
+}
+
+@media (max-width: 660px) {
+  .run {
+    min-width: 0;
+  }
+
+  .runLabel {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
+@media (max-width: 520px) {
+  .zoom {
+    display: none;
   }
 }

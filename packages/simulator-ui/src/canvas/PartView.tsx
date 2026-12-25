@@ -11,22 +11,25 @@ interface Props {
   /** Amps going through the part. */
   current: number
   selected: boolean
+  /** Clicking it does something right now. */
+  pressable?: boolean
   /** Show the pins and let the keyboard reach them. */
   showPins: boolean
   /** The pin under the pointer, or the one a wire would connect to. */
   activePin: string | null
   onPointerDown: (event: PointerEvent) => void
   onFocus: () => void
+  onPress?: () => void
   onChoosePin: (pin: string) => void
   onFocusPin: (pin: string | null) => void
 }
 
-export function PartView({ part, definition, current, selected, showPins, activePin, ...on }: Props) {
+export function PartView({ part, definition, current, selected, pressable, showPins, activePin, ...on }: Props) {
   const text = definition.text[useLanguage()]
   const { box, pins } = layoutOf(definition, part.settings)
   return (
     <g
-      className={`${styles.part} ${selected ? styles.selected : ''} ${showPins ? styles.showPins : ''}`}
+      className={`${styles.part} ${selected ? styles.selected : ''} ${showPins ? styles.showPins : ''} ${pressable ? styles.pressable : ''}`}
       transform={`translate(${part.x} ${part.y}) rotate(${part.rotation * 90})`}
       data-part={part.id}
       role="group"
@@ -34,6 +37,11 @@ export function PartView({ part, definition, current, selected, showPins, active
       aria-label={text.name}
       onPointerDown={on.onPointerDown}
       onFocus={on.onFocus}
+      onKeyDown={(event) => {
+        if (!pressable || event.target !== event.currentTarget || (event.code !== 'Enter' && event.code !== 'Space')) return
+        event.preventDefault()
+        on.onPress?.()
+      }}
     >
       <rect className={styles.outline} {...box} rx={6} />
       <PartDrawing

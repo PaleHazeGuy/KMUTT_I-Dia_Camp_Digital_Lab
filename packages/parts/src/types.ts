@@ -32,6 +32,8 @@ export interface PartDefinition {
   settings?: Setting[]
   /** How the part behaves in a circuit. */
   electrics: (settings: Settings) => Element[]
+  /** The settings after clicking the part while the simulation runs, like flipping a switch. */
+  press?: (settings: Settings) => Settings
   /** CSS variables for the SVG, from the amps going through the part. */
   live?: (current: number) => Record<`--${string}`, string>
   /** Attributes for the <svg> tag, so the drawing can react to settings. */

@@ -28,6 +28,8 @@ Set `contact` to `male` if the part has legs, or `female` if it has holes. Wires
 
 `electrics` says how the part behaves: `join` for pins connected by metal, `battery` or `led`. `live` turns the current through the part into CSS variables, so the SVG can show it. The LED uses it to glow.
 
+If clicking the part does something while the simulation runs, `press` returns its new settings. The slide switch uses it to flip.
+
 If a pin should give new wires a certain color, like red for +, set `wireColors`.
 
 The parts list, canvas and settings panel read the definition, so there is nothing to change in them. For a part with settings, look at `src/battery/` or `src/slide-switch/`.

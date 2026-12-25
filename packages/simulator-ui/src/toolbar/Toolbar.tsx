@@ -9,25 +9,27 @@ interface Props {
   canRedo: boolean
   zoom: number
   theme: string
+  running: boolean
   onUndo: () => void
   onRedo: () => void
   onHome: () => void
   onZoom: (factor: number) => void
   onToggleTheme: () => void
+  onToggleRunning: () => void
 }
 
-export function Toolbar({ canUndo, canRedo, zoom, theme, onUndo, onRedo, onHome, onZoom, onToggleTheme }: Props) {
+export function Toolbar({ canUndo, canRedo, zoom, theme, running, ...on }: Props) {
   const text = useText()
   return (
     <header className={styles.toolbar}>
       <h1 className={`${styles.group} ${styles.brand}`}>{LAB_NAME}</h1>
 
       <div className={styles.group}>
-        <Button tone="plain" title={`${text.undo} (Ctrl+Z)`} disabled={!canUndo} onClick={onUndo}>
+        <Button tone="plain" title={`${text.undo} (Ctrl+Z)`} disabled={!canUndo} onClick={on.onUndo}>
           <Icon name="undo" />
           <span className={styles.label}>{text.undo}</span>
         </Button>
-        <Button tone="plain" title={`${text.redo} (Ctrl+Y)`} disabled={!canRedo} onClick={onRedo}>
+        <Button tone="plain" title={`${text.redo} (Ctrl+Y)`} disabled={!canRedo} onClick={on.onRedo}>
           <Icon name="redo" />
           <span className={styles.label}>{text.redo}</span>
         </Button>
@@ -36,24 +38,36 @@ export function Toolbar({ canUndo, canRedo, zoom, theme, onUndo, onRedo, onHome,
       <span className={styles.spacer} />
 
       <div className={styles.group}>
-        <Button tone="plain" title={text.homeHint} onClick={onHome}>
+        <Button tone="plain" title={text.homeHint} onClick={on.onHome}>
           <Icon name="home" />
           <span className={styles.label}>{text.home}</span>
         </Button>
         <span className={styles.divider} />
-        <Button tone="plain" title={text.zoomOut} aria-label={text.zoomOut} onClick={() => onZoom(1 / 1.25)}>
+        <Button tone="plain" title={text.zoomOut} aria-label={text.zoomOut} onClick={() => on.onZoom(1 / 1.25)}>
           <Icon name="minus" />
         </Button>
         <span className={styles.zoom}>{Math.round(zoom * 100)}%</span>
-        <Button tone="plain" title={text.zoomIn} aria-label={text.zoomIn} onClick={() => onZoom(1.25)}>
+        <Button tone="plain" title={text.zoomIn} aria-label={text.zoomIn} onClick={() => on.onZoom(1.25)}>
           <Icon name="plus" />
         </Button>
       </div>
 
       <div className={styles.group}>
-        <Button tone="plain" title={text.themeHint} onClick={onToggleTheme}>
+        <Button tone="plain" title={text.themeHint} onClick={on.onToggleTheme}>
           <Icon name={theme === 'dark' ? 'sun' : 'moon'} />
           <span className={styles.label}>{theme === 'dark' ? text.lightTheme : text.darkTheme}</span>
+        </Button>
+      </div>
+
+      <div className={styles.group}>
+        <Button
+          className={styles.run}
+          tone={running ? 'normal' : 'action'}
+          title={`${running ? text.stop : text.start} (S)`}
+          onClick={on.onToggleRunning}
+        >
+          <Icon name={running ? 'stop' : 'play'} />
+          <span className={styles.runLabel}>{running ? text.stop : text.start}</span>
         </Button>
       </div>
     </header>
