@@ -28,7 +28,9 @@ const colors = HighlightStyle.define([
 ])
 
 const look = EditorView.theme({
-  '&': { height: '100%', fontSize: '0.875rem', color: 'var(--text)' },
+  // Not on '&' alone, because the box around the popups has that too and would make the page scroll
+  '&.cm-editor': { height: '100%' },
+  '&': { fontSize: '0.875rem', color: 'var(--text)' },
   '&.cm-focused': { outline: 'none' },
   '.cm-scroller': { fontFamily: 'var(--font-code)', fontVariantLigatures: 'none', lineHeight: '1.6' },
   '.cm-content': { caretColor: 'var(--text)', padding: '10px 0' },
