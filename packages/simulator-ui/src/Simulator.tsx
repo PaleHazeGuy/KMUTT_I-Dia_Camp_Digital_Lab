@@ -9,6 +9,7 @@ import { Resizer } from './components/Resizer'
 import { Legend } from './components/Legend'
 import { CodePanel } from './code/CodePanel'
 import { useSketches } from './code/useSketches'
+import { useUpload } from './code/useUpload'
 import { useText } from './i18n'
 import { GroupInspector } from './inspector/GroupInspector'
 import { Inspector } from './inspector/Inspector'
@@ -56,6 +57,7 @@ export function Simulator() {
     return part ? updatePart(editor.circuit, part.id, { settings: { ...part.settings, ...touched.settings } }) : editor.circuit
   }, [editor.circuit, touched])
   const simulation = useSimulation(liveCircuit, sketches)
+  const upload = useUpload()
   const [codeOpen, setCodeOpen] = useState(false)
   const [codeWidth, setCodeWidth] = useSize('code-width', CODE_WIDTH)
   const codeSpace = () => (codeOpen ? Math.min(codeWidth, maxCodeWidth()) : 0)
@@ -314,6 +316,14 @@ export function Simulator() {
             sketches={sketches}
             running={simulation.running}
             state={board ? simulation.boards[board.id] : undefined}
+            upload={upload}
+            onUpload={() => {
+              if (!board) return
+              // So the Serial Monitor shows the real board
+              if (simulation.running) simulation.toggle()
+              upload.upload(sketches.written(board))
+            }}
+            onClearSimulated={() => board && simulation.clearPrinted(board.id)}
             onChoose={editor.select}
             onAddBoard={() => addFromList('arduino-uno')}
           />

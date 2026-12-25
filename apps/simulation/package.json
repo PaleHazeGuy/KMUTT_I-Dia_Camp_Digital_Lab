@@ -12,6 +12,7 @@
   "dependencies": {
     "@digital-lab/shared": "*",
     "@digital-lab/simulator-ui": "*",
+    "@digital-lab/uploader": "*",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   }

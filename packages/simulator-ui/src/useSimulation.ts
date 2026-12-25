@@ -26,7 +26,7 @@ export function useSimulation(circuit: Circuit, sketches: Sketches) {
   const [burnt, setBurnt] = useState<string[]>([])
   const [strain, setStrain] = useState<Strain | null>(null)
   const boards = useBoards(circuit, sketches, running, burnt)
-  const { states, measured } = boards
+  const { states, measured, clearPrinted } = boards
   const pins = useMemo(() => Object.fromEntries(Object.entries(states).map(([id, state]) => [id, state.pins])), [states])
 
   const simulate = useCallback(
@@ -86,6 +86,7 @@ export function useSimulation(circuit: Circuit, sketches: Sketches) {
     burnt,
     /** By part id: what the code of each board is doing. */
     boards: states,
+    clearPrinted,
     /** Power sources that are about to blow up. */
     shaking: breaking.filter(isSource).map(({ id }) => id),
     burntPart: circuit.parts.find(({ id }) => burnt.includes(id)) ?? null,

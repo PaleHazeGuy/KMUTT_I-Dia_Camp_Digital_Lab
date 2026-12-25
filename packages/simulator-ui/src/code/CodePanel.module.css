@@ -47,12 +47,64 @@
   position: relative;
   display: flex;
   flex-direction: column;
-  min-height: 86px;
+  min-height: 98px;
+}
+
+.upload {
+  min-height: 34px;
+  margin: -6px 8px -6px auto;
+  padding: 4px 12px 4px 8px;
+  font-size: 0.875rem;
+}
+
+.serial header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+  padding: 0 0 0 4px;
+}
+
+.source {
+  padding: 2px 8px;
+  border-radius: 99px;
+  background: var(--fill);
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.clear {
+  /* Above the edge that resizes */
+  position: relative;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  margin-left: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.clear:hover:not(:disabled) {
+  background: var(--fill);
+}
+
+.clear:focus-visible {
+  outline: 3px solid var(--accent);
+}
+
+.clear:disabled {
+  opacity: 0.35;
+  cursor: default;
 }
 
 .serial h3 {
-  margin: 0 0 6px;
-  padding: 0 4px;
+  margin: 0;
   font-size: 0.875rem;
   font-weight: 600;
 }

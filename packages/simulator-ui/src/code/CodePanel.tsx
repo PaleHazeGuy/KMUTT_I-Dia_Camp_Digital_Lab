@@ -12,10 +12,15 @@ import styles from './CodePanel.module.css'
 import { KeyboardHelp } from './KeyboardHelp'
 import type { BoardState } from './useBoards'
 import type { Sketches } from './useSketches'
+import { UploadStatus } from './UploadStatus'
+import type { Upload } from './useUpload'
 
 const SERIAL_HEIGHT = 120
 /** What the editor keeps, the same as in the CSS. */
 const MIN_EDITOR = 160
+
+/** Things a real Arduino can do and the simulator can't. */
+const ONLY_REAL = ['noLibrary', 'notYet', 'notSupported']
 
 const CodeEditor = lazy(() => import('./CodeEditor'))
 
@@ -26,11 +31,14 @@ interface Props {
   sketches: Sketches
   running: boolean
   state?: BoardState
+  upload: Upload
+  onUpload: () => void
+  onClearSimulated: () => void
   onChoose: (id: string) => void
   onAddBoard: () => void
 }
 
-export function CodePanel({ boards, board, sketches, running, state, onChoose, onAddBoard }: Props) {
+export function CodePanel({ boards, board, sketches, running, state, upload, onUpload, onClearSimulated, onChoose, onAddBoard }: Props) {
   const text = useText()
   const language = useLanguage()
   const [jump, setJump] = useState(0)
@@ -39,7 +47,9 @@ export function CodePanel({ boards, board, sketches, running, state, onChoose, o
   const [serialHeight, setSerialHeight] = useSize('serial-height', SERIAL_HEIGHT)
   const editor = useRef<HTMLDivElement>(null)
   const output = useRef<HTMLPreElement>(null)
-  const printed = state?.printed ?? ''
+  // The simulation goes first, because it was started on purpose
+  const real = !running && upload.printed !== null
+  const printed = (real ? upload.printed : state?.printed) ?? ''
 
   useEffect(() => {
     output.current?.scrollTo(0, output.current.scrollHeight)
@@ -59,7 +69,16 @@ export function CodePanel({ boards, board, sketches, running, state, onChoose, o
   const name = findPart(board.type)?.text[language].name ?? ''
 
   return (
-    <Panel title={text.code} action={<KeyboardHelp />}>
+    <Panel title={text.code} action={
+        <>
+          <Button className={styles.upload} title={text.uploadHint} disabled={upload.busy} onClick={onUpload}>
+            <Icon name="upload" />
+            {text.upload}
+          </Button>
+          <KeyboardHelp />
+        </>
+      }
+    >
       {boards.length > 1 && (
         <SegmentedControl
           label={text.board}
@@ -84,7 +103,8 @@ export function CodePanel({ boards, board, sketches, running, state, onChoose, o
           </button>
         )}
       </div>
-      {/\bSerial\b/.test(checked) && (
+      <UploadStatus upload={upload} hasMistake={!!mistake && !ONLY_REAL.includes(mistake.code)} />
+      {(/\bSerial\b/.test(checked) || real) && (
         <section className={styles.serial} aria-label={text.serial}>
           <Resizer
             label={text.resizeSerial}
@@ -96,9 +116,22 @@ export function CodePanel({ boards, board, sketches, running, state, onChoose, o
             normal={SERIAL_HEIGHT}
             onResize={setSerialHeight}
           />
-          <h3>{text.serial}</h3>
+          <header>
+            <h3>{text.serial}</h3>
+            {real && <span className={styles.source}>{text.fromBoard}</span>}
+            <button
+              type="button"
+              className={styles.clear}
+              title={text.clearSerial}
+              aria-label={text.clearSerial}
+              disabled={!printed}
+              onClick={real ? upload.clear : onClearSimulated}
+            >
+              <Icon name="trash" />
+            </button>
+          </header>
           <pre ref={output} tabIndex={0} style={{ height: serialHeight }}>
-            {printed || <span className={styles.empty}>{running ? text.serialQuiet : text.serialStopped}</span>}
+            {printed || <span className={styles.empty}>{real ? text.boardQuiet : running ? text.serialQuiet : text.serialStopped}</span>}
           </pre>
         </section>
       )}

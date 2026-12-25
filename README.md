@@ -13,6 +13,7 @@ A beginner-friendly Arduino lab for I-DIA Camp: build a circuit in the browser, 
 | `packages/parts` | Electronic parts: one folder each, with its SVG. [How to add one](packages/parts/README.md) |
 | `packages/simulator` | Circuit and Arduino simulation, no UI |
 | `packages/simulator-ui` | Simulator screen, used by `simulation` and `student` |
+| `packages/uploader` | Puts code on a real Arduino from the browser. [How it works](packages/uploader/README.md) |
 | `packages/shared` | Types and constants used by more than one app |
 | `backend` | Google Apps Script in front of the Google Sheet (planned) |
 | `installer` | Camp PC install and uninstall (planned) |

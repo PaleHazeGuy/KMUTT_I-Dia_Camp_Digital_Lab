@@ -32,10 +32,12 @@ export function useBoards(circuit: Circuit, sketches: Sketches, running: boolean
     latest.current = boards
   })
 
+  const machines = useRef(new Map<string, { code: string; machine: Machine | null; printed: string }>())
   const active = running && boards.length > 0
   useEffect(() => {
     if (!active) return
-    const machines = new Map<string, { code: string; machine: Machine | null; printed: string }>()
+    const all = machines.current
+    all.clear()
     let last = performance.now()
     let looked = 0
     let shown = ''
@@ -50,12 +52,12 @@ export function useBoards(circuit: Circuit, sketches: Sketches, running: boolean
         const full = at[power] - at[ground]
         return full > 0 ? ((at[pin] - at[ground]) / full) * 5 : 0
       })
-      machines.set(id, { code, machine: program && new Machine(program, board), printed: '' })
+      all.set(id, { code, machine: program && new Machine(program, board), printed: '' })
     }
 
     const look = () => {
       const next = Object.fromEntries(
-        [...machines].flatMap(([id, running]) => {
+        [...all].flatMap(([id, running]) => {
           const { machine } = running
           if (!machine) return []
           const { board, problem } = machine
@@ -75,10 +77,10 @@ export function useBoards(circuit: Circuit, sketches: Sketches, running: boolean
       for (const board of latest.current) {
         const { id, code } = board
         // New code starts from the beginning, like after an upload
-        if (machines.get(id)?.code !== code) start(board)
-        machines.get(id)!.machine?.run(elapsed * 1000)
+        if (all.get(id)?.code !== code) start(board)
+        all.get(id)!.machine?.run(elapsed * 1000)
       }
-      for (const id of machines.keys()) if (!latest.current.some((board) => board.id === id)) machines.delete(id)
+      for (const id of all.keys()) if (!latest.current.some((board) => board.id === id)) all.delete(id)
       if (now - looked >= LOOK_EVERY) {
         looked = now
         look()
@@ -91,5 +93,10 @@ export function useBoards(circuit: Circuit, sketches: Sketches, running: boolean
     }
   }, [active])
 
-  return { states, measured }
+  const clearPrinted = (id: string) => {
+    const board = machines.current.get(id)
+    if (board) board.printed = ''
+  }
+
+  return { states, measured, clearPrinted }
 }

@@ -18,6 +18,7 @@
     "@digital-lab/parts": "*",
     "@digital-lab/shared": "*",
     "@digital-lab/simulator": "*",
+    "@digital-lab/uploader": "*",
     "@fontsource-variable/inter": "^6.0.0",
     "@fontsource-variable/jetbrains-mono": "^6.0.0",
     "@lezer/highlight": "^1.2.5"

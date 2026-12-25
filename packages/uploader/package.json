@@ -1,0 +1,19 @@
+{
+  "name": "@digital-lab/uploader",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./vite": "./vite.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p ."
+  },
+  "dependencies": {
+    "@horang-corp/avr-gcc-wasm": "0.2.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0"
+  }
+}

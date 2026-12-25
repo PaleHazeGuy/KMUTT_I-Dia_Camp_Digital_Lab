@@ -1,4 +1,7 @@
 import type { ProblemCode } from '@digital-lab/simulator'
+import type { UploadProblemCode } from '@digital-lab/uploader'
+
+type UploadProblemText = Record<UploadProblemCode, string>
 
 /** Every problem in plain words: what is wrong and how to fix it. */
 type ProblemText = Record<ProblemCode, (name: string, hint?: string) => string>
@@ -123,6 +126,35 @@ export const en = {
       },
     ],
   },
+  upload: 'Upload',
+  uploadHint: 'Put This Code on a Real Arduino',
+  uploading: {
+    choosing: 'Pick your Arduino in the list, then press Connect.',
+    preparing: 'Getting your code ready…',
+    sending: 'Sending it to the Arduino. Keep the cable in.',
+    done: 'Uploaded! Your code is running on the Arduino.',
+  },
+  uploadProblems: {
+    noWebSerial: 'This browser can\'t talk to an Arduino. Open this page in Chrome or Edge.',
+    noneChosen: 'No Arduino picked. Plug it in with the USB cable, press Upload, and pick it in the list. If the list is empty, try another cable, because some can only charge.',
+    portBusy: 'The browser can\'t open the Arduino. Close other programs that use it, like the Arduino IDE, and try again.',
+    noAnswer: 'The Arduino doesn\'t answer. Unplug the cable, plug it back in, and take the wires off pins 0 and 1.',
+    wrongChip: 'This isn\'t an Arduino Uno. Only the Uno works here.',
+    unplugged: 'The cable came loose. Plug it back in and try again.',
+    badWrite: 'The code didn\'t arrive correctly. Try again, or use another cable.',
+    tooBig: 'The code is too big for an Arduino Uno.',
+    compilerMissing: 'The part that prepares the code didn\'t load. Check the internet and try again.',
+    mistake: 'The Arduino can\'t use this code yet:',
+  } satisfies UploadProblemText as UploadProblemText,
+  /** Only on Windows, after `noneChosen`. */
+  windowsDriver: 'Copies of the Uno can also need the CH340 driver.',
+  linuxAccess: 'Linux doesn\'t let you use the Arduino yet. Run this in a terminal, then log out and back in:',
+  linuxBusy: 'Did that already? Then close other programs that use it, like the Arduino IDE.',
+  fixFirst: 'There is a mistake in the code. Fix it first, then press Upload.',
+  close: 'Close',
+  fromBoard: 'Real Arduino',
+  clearSerial: 'Clear Serial Monitor',
+  boardQuiet: 'The Arduino hasn\'t printed anything yet.',
   resizeCode: 'Resize Code',
   resizeSerial: 'Resize Serial Monitor',
   serial: 'Serial Monitor',

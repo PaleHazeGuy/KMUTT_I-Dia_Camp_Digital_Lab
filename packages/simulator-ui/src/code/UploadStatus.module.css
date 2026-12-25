@@ -1,0 +1,74 @@
+.status {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: var(--radius);
+  background: var(--fill);
+}
+
+.message {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.warning {
+  display: flex;
+  flex: none;
+  color: var(--wrong);
+}
+
+.detail {
+  display: block;
+  margin-top: 4px;
+}
+
+.status button {
+  flex: none;
+  background: var(--fill-hover);
+}
+
+.progress {
+  display: block;
+  width: 100%;
+  height: 6px;
+  margin-top: 8px;
+  overflow: hidden;
+  border: 0;
+  border-radius: 3px;
+  background: var(--fill-hover);
+  appearance: none;
+}
+
+.progress::-webkit-progress-bar {
+  background: var(--fill-hover);
+}
+
+.progress::-webkit-progress-value {
+  border-radius: 3px;
+  background: var(--accent);
+  transition: width 0.1s;
+}
+
+.command {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 8px 0;
+}
+
+.command code {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 10px;
+  border-radius: calc(var(--radius) - 3px);
+  background: var(--code-background);
+  font: 0.8125rem/1.5 var(--font-code);
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+.command button {
+  padding: 8px;
+}

@@ -1,8 +1,9 @@
+import { arduinoCompiler } from '@digital-lab/uploader/vite'
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 
 export default defineConfig({
   base: './',
-  plugins: [react()],
+  plugins: [react(), arduinoCompiler()],
   server: { port: 5175, strictPort: true },
 })
