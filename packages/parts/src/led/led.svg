@@ -1,31 +1,30 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="65" height="118" viewBox="0 0 65 118" role="img" aria-label="Red 5 mm LED" data-component="led-red" data-style="lab-soft-v2" data-led-state="off">
-  <style>svg[data-component="led-red"][data-led-state="on"] [data-role="lens"]{fill:#fb6256;stroke:#c3403a} svg[data-component="led-red"][data-led-state="on"] [data-role="rim"]{fill:#e44d46} svg[data-component="led-red"][data-led-state="on"] [data-role="highlight"]{opacity:.65}</style>
+<svg xmlns="http://www.w3.org/2000/svg" width="80" height="150" viewBox="0 0 80 150" role="img" aria-label="Red 5 mm LED" data-component="led-red" data-led-state="off">
   <defs>
     <linearGradient id="led-lens" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0" stop-color="#b12e38" />
-      <stop offset="0.2" stop-color="#d34a4b" />
-      <stop offset="0.47" stop-color="#eb6862" />
-      <stop offset="0.78" stop-color="#d34c4e" />
-      <stop offset="1" stop-color="#a32e38" />
+      <stop offset="0" stop-color="#b52f39" />
+      <stop offset="0.22" stop-color="#d94c4d" />
+      <stop offset="0.48" stop-color="#ec6b64" />
+      <stop offset="0.8" stop-color="#d04549" />
+      <stop offset="1" stop-color="#a52c36" />
     </linearGradient>
     <linearGradient id="led-rim" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0" stop-color="#9f2b34" />
-      <stop offset="0.35" stop-color="#d94b4b" />
-      <stop offset="0.7" stop-color="#ba363a" />
-      <stop offset="1" stop-color="#9a2b31" />
-    </linearGradient>
-    <linearGradient id="led-pin" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0" stop-color="#a6b0b3" />
-      <stop offset="0.5" stop-color="#d0d6d6" />
-      <stop offset="1" stop-color="#a4afb2" />
+      <stop offset="0" stop-color="#a42c36" />
+      <stop offset="0.4" stop-color="#dc5151" />
+      <stop offset="1" stop-color="#982833" />
     </linearGradient>
   </defs>
-  <path d="M22 67V108" fill="none" stroke="#b4bbbd" stroke-width="5.3" stroke-linecap="round" />
-  <path d="M43 67V79Q43 84 51 90V108" fill="none" stroke="#b4bbbd" stroke-width="5.3" stroke-linecap="round" stroke-linejoin="round" />
-  <path d="M12 59V30C12 4 52 4 52 30V59Z" fill="url(#led-lens)" stroke="#9d333b" stroke-width="1" data-role="lens" />
-  <path d="M18 26Q18 16 29 14Q32 14 30 17Q23 20 23 29V40Q23 45 20 44Q18 44 18 40Z" fill="#fff" opacity=".28" data-role="highlight" />
-  <path d="M13 54Q31 65 52 54V64Q31 77 13 64Z" fill="url(#led-rim)" stroke="#a2393f" stroke-width="0.6" data-role="rim" />
-  <path d="M14 56Q32 67 51 56" fill="none" stroke="#f49b90" stroke-width="1.7" opacity=".5" />
-  <circle cx="22" cy="108" r="2.7" fill="#aab3b5" stroke="#494f51" stroke-width="0.6" id="terminal-anode" data-terminal="anode" />
-  <circle cx="51" cy="108" r="2.7" fill="#aab3b5" stroke="#494f51" stroke-width="0.6" id="terminal-cathode" data-terminal="cathode" />
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round" data-role="legs">
+    <path d="M34.5 88V100C34.5 109 21.5 107 21.5 117V140M50.5 88V140" stroke="#7f8b90" stroke-width="5.6" />
+    <path d="M34.5 88V100C34.5 109 21.5 107 21.5 117V140M50.5 88V140" stroke="#c3cbce" stroke-width="4" />
+  </g>
+  <path d="M18.5 80V32A24 24 0 0 1 66.5 32V80Z" fill="url(#led-lens)" stroke="#8f2730" stroke-width="1.2" stroke-linejoin="round" data-role="lens" />
+  <g fill="#7d1f29" opacity="0.38" data-role="inside">
+    <path d="M32.5 78V56Q32.5 53 35.5 53H37.5V78Z" />
+    <path d="M52.5 78V52Q52.5 47 47.5 47H40.5L44 55Q47 58 47 62V78Z" />
+  </g>
+  <path d="M26 58V34Q26 19 40 15.5" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity="0.38" data-role="highlight" />
+  <path d="M16.5 77H67Q69.5 77 69.5 79.5V87.5Q69.5 90 67 90H16.5Q13 90 13 86.5V80.5Q13 77 16.5 77Z" fill="url(#led-rim)" stroke="#8f2730" stroke-width="1.2" stroke-linejoin="round" data-role="rim" />
+  <path d="M17 80.2H65" stroke="#ffb3aa" stroke-width="1.6" stroke-linecap="round" opacity="0.55" />
+  <circle cx="21.5" cy="140" r="2.8" fill="#c3cbce" stroke="#5f6a6f" stroke-width="0.8" id="terminal-anode" data-terminal="anode" />
+  <circle cx="50.5" cy="140" r="2.8" fill="#c3cbce" stroke="#5f6a6f" stroke-width="0.8" id="terminal-cathode" data-terminal="cathode" />
 </svg>
