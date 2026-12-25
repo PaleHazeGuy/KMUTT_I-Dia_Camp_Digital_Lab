@@ -1,5 +1,5 @@
 import type { Language } from '@digital-lab/shared'
-import type { Element, WireColor } from '@digital-lab/simulator'
+import type { Element, PinStates, WireColor } from '@digital-lab/simulator'
 
 export type Settings = Record<string, string>
 
@@ -15,6 +15,8 @@ export interface PartText {
   pins: Record<string, { name: string; about: string }>
   /** By setting key, with a label for each option. */
   settings?: Record<string, { label: string; options: Record<string, string> }>
+  /** For boards: the code a new one starts with. */
+  sketch?: string
 }
 
 export interface PartDefinition {
@@ -30,14 +32,16 @@ export interface PartDefinition {
   scale: number
   svg: (settings: Settings) => string
   settings?: Setting[]
-  /** How the part behaves in a circuit. */
-  electrics: (settings: Settings) => Element[]
+  /** How the part behaves in a circuit. `pins` is what the code does, for a board that is running. */
+  electrics: (settings: Settings, pins?: PinStates) => Element[]
+  /** For parts that run Arduino code. Voltages are measured from the ground pin. */
+  board?: { ground: string }
   /** With more amps than this it burns out. For something that gives power, it is a short circuit and it blows up. */
   limit?: { amps: number; then: 'burns' | 'shorts' }
   /** The settings after clicking the part while the simulation runs, like flipping a switch. */
   press?: (settings: Settings) => Settings
-  /** CSS variables for the SVG, from the amps going through the part. */
-  live?: (current: number) => Record<`--${string}`, string>
+  /** CSS variables for the SVG, from the amps going through the part and what the code does. */
+  live?: (current: number, pins?: PinStates) => Record<`--${string}`, string>
   /** Attributes for the <svg> tag, so the drawing can react to settings. */
   attributes?: (settings: Settings) => Record<string, string>
 }

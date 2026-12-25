@@ -1,4 +1,5 @@
 @import '@fontsource-variable/inter';
+@import '@fontsource-variable/jetbrains-mono';
 
 /* Each color means one thing: accent = main action, selected = selected part, hint = tutorials, correct and wrong = feedback. */
 :root {
@@ -25,7 +26,16 @@
   --radius: 12px;
   /* The panel radius minus its padding gives the radius of what is inside */
   --radius-large: 26px;
+  --code-background: #f7f7f9;
+  --code-line: rgb(0 0 0 / 4%);
+  --code-selection: rgb(10 132 255 / 22%);
+  --code-comment: #5f6b62;
+  --code-keyword: #9b2393;
+  --code-function: #0b5cad;
+  --code-number: #8a4b00;
+  --code-text: #b3261e;
   --font: 'Inter Variable', system-ui, sans-serif;
+  --font-code: 'JetBrains Mono Variable', monospace;
   color-scheme: light;
 }
 
@@ -48,6 +58,14 @@
   --wrong: #ff8a80;
   --wrong-text: #ff9d94;
   --shadow: 0 0 0 1px rgb(255 255 255 / 6%), 0 6px 24px rgb(0 0 0 / 30%);
+  --code-background: #1a1a1c;
+  --code-line: rgb(255 255 255 / 5%);
+  --code-selection: rgb(41 151 255 / 32%);
+  --code-comment: #93a398;
+  --code-keyword: #ff9ad5;
+  --code-function: #7cc4ff;
+  --code-number: #ffc27a;
+  --code-text: #ff9d8a;
   color-scheme: dark;
 }
 

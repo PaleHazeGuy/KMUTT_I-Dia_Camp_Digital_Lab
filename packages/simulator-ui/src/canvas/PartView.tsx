@@ -1,5 +1,5 @@
 import { layoutOf, type PartDefinition } from '@digital-lab/parts'
-import type { CircuitPart } from '@digital-lab/simulator'
+import type { CircuitPart, PinStates } from '@digital-lab/simulator'
 import type { PointerEvent } from 'react'
 import { useLanguage } from '../i18n'
 import styles from './Canvas.module.css'
@@ -15,6 +15,8 @@ interface Props {
   shaking?: boolean
   /** Amps going through the part. */
   current: number
+  /** What the code does, for a board that is running. */
+  pins?: PinStates
   selected: boolean
   /** Clicking it does something right now. */
   pressable?: boolean
@@ -29,7 +31,7 @@ interface Props {
   onFocusPin: (pin: string | null) => void
 }
 
-export function PartView({ part, definition, burnt, shaking, current, selected, pressable, showPins, activePin, ...on }: Props) {
+export function PartView({ part, definition, burnt, shaking, current, pins: states, selected, pressable, showPins, activePin, ...on }: Props) {
   const text = definition.text[useLanguage()]
   const { box, pins } = layoutOf(definition, part.settings)
   const hasHoles = definition.contact === 'female'
@@ -57,7 +59,7 @@ export function PartView({ part, definition, burnt, shaking, current, selected, 
           definition={definition}
           settings={part.settings}
           data-burnt={burnt}
-          style={definition.live?.(current)}
+          style={definition.live?.(current, states)}
           {...box}
         />
       </g>

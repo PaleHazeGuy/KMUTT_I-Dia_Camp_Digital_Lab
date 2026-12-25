@@ -12,9 +12,11 @@ interface Props {
   onChange: (key: string, value: string) => void
   onRotate: () => void
   onDelete: () => void
+  /** Only while the code is closed. */
+  onShowCode?: () => void
 }
 
-export function Inspector({ part, onChange, onRotate, onDelete }: Props) {
+export function Inspector({ part, onChange, onRotate, onDelete, onShowCode }: Props) {
   const text = useText()
   const language = useLanguage()
   const definition = findPart(part.type)
@@ -34,6 +36,12 @@ export function Inspector({ part, onChange, onRotate, onDelete }: Props) {
           onChange={(value) => onChange(setting.key, value)}
         />
       ))}
+      {definition.board && onShowCode && (
+        <Button onClick={onShowCode}>
+          <Icon name="code" />
+          {text.showCode}
+        </Button>
+      )}
       <div className={styles.actions}>
         <Button title={`${text.rotate} (R)`} onClick={onRotate}>
           <Icon name="rotate" />

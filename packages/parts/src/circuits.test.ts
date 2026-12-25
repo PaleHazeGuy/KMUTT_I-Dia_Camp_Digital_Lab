@@ -1,6 +1,6 @@
-import { findShortSpot, solve, type Circuit, type CircuitPart, type Wire } from '@digital-lab/simulator'
+import { compile, findShortSpot, solve, type Circuit, type CircuitPart, type PinStates, type Wire } from '@digital-lab/simulator'
 import { describe, expect, test } from 'vitest'
-import { contactsOf, electricsOf, findPart, GRID, placePins, withPluggedIn } from '.'
+import { contactsOf, currentsOf, electricsOf, findPart, GRID, PARTS, placePins, withPluggedIn } from '.'
 
 /** Parts as `id: [type, settings]`, wires as `'battery.positive led.anode'`. */
 function build(parts: Record<string, [string, Record<string, string>?]>, wires: string[]) {
@@ -221,4 +221,42 @@ describe('arduino', () => {
     const at = (pin: string) => ({ partId: 'uno', pin })
     expect(findShortSpot(circuit, solve(circuit, electricsOf), [], at('5V'), at('GND-P1'))).toEqual({ wireId: '0' })
   })
+
+  describe('running code', () => {
+    const pin = (level: number): PinStates => ({ D9: { mode: 'output', level } })
+    const wires = ['uno.D9 r.1', 'r.2 led.anode', 'led.cathode uno.GND-D']
+    const { parts, ...rest } = build({ uno, r: ['resistor', { ohms: '220' }], led: ['led'] }, wires)
+    // Apart, or the legs would sit in the holes of the board
+    const circuit = { ...rest, parts: parts.map((part, index) => ({ ...part, x: index * 2000 })) }
+
+    test('a pin that is on lights an LED, dimmer with less time on', () => {
+      const led = (level: number) => currentsOf(circuit, { uno: pin(level) }).parts.led
+      expect(led(1)).toBeCloseTo(3.2 / 248.5, 3)
+      expect(led(0.25)).toBeCloseTo(led(1) / 4, 6)
+      expect(led(0)).toBe(0)
+    })
+
+    test('a pin joined straight to GND or 5V is a short', () => {
+      const amps = (wire: string, level: number) => Math.abs(currentsOf(build({ uno }, [wire]), { uno: pin(level) }).parts.uno)
+      const limit = findPart('arduino-uno')!.limit!.amps
+      expect(amps('uno.D9 uno.GND-D', 1)).toBeGreaterThan(limit)
+      expect(amps('uno.D9 uno.5V', 0)).toBeGreaterThan(limit)
+      expect(amps('uno.D9 uno.GND-D', 0)).toBeLessThan(limit)
+    })
+
+    test('voltages on pins that listen', () => {
+      const volts = (pins: PinStates, ...wires: string[]) => {
+        const { uno: at } = currentsOf(build({ uno }, wires), { uno: pins }).volts
+        return at.A0 - at['GND-P1']
+      }
+      expect(volts({})).toBeCloseTo(0)
+      expect(volts({}, 'uno.3V3 uno.A0')).toBeCloseTo(3.3, 1)
+      expect(volts({ A0: { mode: 'pullup', level: 0 } })).toBeCloseTo(5, 1)
+      expect(volts({ A0: { mode: 'pullup', level: 0 } }, 'uno.A0 uno.GND-D')).toBeCloseTo(0)
+    })
+  })
+})
+
+test('the code every board starts with has no mistakes', () => {
+  for (const { board, text } of PARTS) if (board) for (const { sketch } of Object.values(text)) expect(compile(sketch!).problem).toBeNull()
 })

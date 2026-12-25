@@ -1,3 +1,21 @@
+import type { ProblemCode } from '@digital-lab/simulator'
+
+/** Every problem in plain words: what is wrong and how to fix it. */
+type ProblemText = Record<ProblemCode, (name: string, hint?: string) => string>
+
+interface FunctionText {
+  args: string
+  about: string
+  /** By argument: good values to pick from, each with a few words about it. */
+  choices?: Record<string, Record<string, string>>
+}
+
+const pins = (numbers: number[]) => Object.fromEntries(numbers.map((pin) => [pin, `Pin ${pin}`]))
+const digitalPins = { ...pins([2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]), 13: 'Pin 13, with the L light' }
+const analogPins = Object.fromEntries([0, 1, 2, 3, 4, 5].map((pin) => [`A${pin}`, `Analog pin ${pin}`]))
+
+const meant = (hint?: string) => (hint ? ` Did you mean ${hint}?` : '')
+
 export const en = {
   parts: 'Components',
   emptyTitle: 'Build Your First Circuit',
@@ -43,6 +61,104 @@ export const en = {
   lightTheme: 'Light',
   darkTheme: 'Dark',
   themeHint: 'Change Theme',
+  code: 'Code',
+  showCode: 'Show Code',
+  codeHint: 'Show or Hide the Code',
+  board: 'Board',
+  noBoard: 'Code runs on an Arduino, and there is none here yet.',
+  addBoard: 'Add Arduino Uno',
+  codeStopped: 'The Arduino is not running, because there is a mistake in the code.',
+  line: (line: number) => `Line ${line}:`,
+  serial: 'Serial Monitor',
+  serialQuiet: 'Nothing printed yet.',
+  serialStopped: 'Start the simulation to see what your code prints.',
+  problems: {
+    badCharacter: (name, hint) => (hint ? `Use straight quotes ${hint} here, not curly ones.` : `Arduino code can't have the character ${name} here.`),
+    openText: (name) => `This text never ends. Add ${name} at the end of it.`,
+    openComment: () => 'This comment never ends. Add */ where it should stop.',
+    missingSemicolon: () => 'A ; is missing at the end of this.',
+    missing: (name) => (name.length === 1 ? `A ${name} is missing after this.` : `${name} is missing here.`),
+    notClosed: (name, hint) => `This ${name} is never closed. Add a ${hint} where it should end.`,
+    unexpected: (name) => (name === '}' ? 'There is one } too many. Delete it, or check the { above.' : `${name} doesn't fit here. Check what comes right before it.`),
+    unexpectedEnd: () => 'The code stops too early. Something is missing at the end.',
+    notSupported: (name) => `This simulator can't use ${name}.`,
+    notYet: (name) => `${name} is a real Arduino function, but this simulator can't run it yet.`,
+    noLibrary: (name) => `This simulator doesn't have the library ${name}.`,
+    unknownName: (name, hint) => `The Arduino doesn't know ${name}.${meant(hint) || ' If it is a variable, create it first, like int ' + name + ' = 0;'}`,
+    unknownFunction: (name, hint) =>
+      ['setup', 'loop'].includes(name)
+        ? `Every sketch needs void ${name}() { }.${hint ? ` Did you write ${hint} by accident?` : ''}`
+        : `There is no function called ${name}.${meant(hint) || ' Check the spelling.'}`,
+    unknownMethod: (name, hint) => `${name} doesn't exist.${meant(hint)}`,
+    nameTaken: (name) => `${name} is already used. Pick another name.`,
+    needsFunction: (name) => `${name} has to be inside setup() or loop(), between { and }.`,
+    argumentCount: (name, hint) => {
+      if (hint === '0') return `Leave the ( ) of ${name} empty.`
+      return `${name} needs ${hint} ${hint === '1' ? 'value' : 'values, with a comma between them,'} in its ( ).`
+    },
+    wrongType: (name, hint) => (name === 'void' ? "A variable can't be void. Try int." : `This is ${name}, but it has to be ${hint} here.`),
+    textPlus: () => 'Text in quotes can\'t be added like this. Put it in String( ) first, or print the parts one by one.',
+    noValue: (name) => (name === 'return' ? "A void function can't give back a value." : "This doesn't give back a value, so there is nothing to use here."),
+    constant: (name) => (name ? `${name} is constant, so it can't be changed.` : 'This has to be a fixed number.'),
+    notAssignable: () => "This can't be changed with =. Only variables can.",
+    arraySize: () => "The size of this list doesn't work. It has to be a fixed number, and big enough for what is in it.",
+    notArray: () => "This isn't a list, so it can't be used like one.",
+    outsideLoop: (name) => `${name} only works inside a loop${name === 'break' ? ' or switch' : ''}.`,
+    serialBegin: () => 'Put Serial.begin(9600); in setup() first, or nothing gets printed.',
+    outOfArray: (name, hint) => `This list has ${hint} items, counted from 0. There is no item ${name}.`,
+    divideByZero: () => "This divides by 0, and that isn't possible.",
+    noSuchPin: (name) => `The Arduino doesn't have a pin ${name}.`,
+    tooDeep: () => 'This function calls itself again and again, until the memory is full.',
+  } satisfies ProblemText as ProblemText,
+  /** Shown while typing. `args` are filled in as blanks to type over. Everything here is in the simulator's library.ts. */
+  functions: {
+    pinMode: {
+      args: 'pin, mode',
+      about: 'Says if a pin gives power (OUTPUT) or listens (INPUT). pinMode(13, OUTPUT);',
+      choices: { pin: digitalPins, mode: { OUTPUT: 'Gives power', INPUT: 'Listens', INPUT_PULLUP: 'Listens, HIGH when nothing is connected' } },
+    },
+    digitalWrite: {
+      args: 'pin, value',
+      about: 'Turns a pin on (HIGH) or off (LOW). digitalWrite(13, HIGH);',
+      choices: { pin: digitalPins, value: { HIGH: 'On', LOW: 'Off' } },
+    },
+    digitalRead: {
+      args: 'pin',
+      about: 'Checks if a pin gets power. Gives HIGH or LOW. digitalRead(2)',
+      choices: { pin: digitalPins },
+    },
+    analogWrite: {
+      args: 'pin, value',
+      about: 'Dims a pin with a ~, from 0 (off) to 255 (full). analogWrite(9, 128);',
+      choices: { pin: pins([3, 5, 6, 9, 10, 11]), value: { 0: 'Off', 64: 'Dim', 128: 'Half', 255: 'Full' } },
+    },
+    analogRead: {
+      args: 'pin',
+      about: 'Measures an analog pin. Gives 0 (0 V) to 1023 (5 V). analogRead(A0)',
+      choices: { pin: analogPins },
+    },
+    delay: {
+      args: 'milliseconds',
+      about: 'Waits. 1000 is one second. delay(1000);',
+      choices: { milliseconds: { 100: 'Very short', 500: 'Half a second', 1000: '1 second', 2000: '2 seconds' } },
+    },
+    delayMicroseconds: { args: 'microseconds', about: 'Waits a very short time. 1000 is one millisecond.' },
+    millis: { args: '', about: 'How many milliseconds the Arduino has been running.' },
+    micros: { args: '', about: 'How many microseconds the Arduino has been running.' },
+    map: { args: 'value, fromLow, fromHigh, toLow, toHigh', about: 'Moves a number from one range to another. map(value, 0, 1023, 0, 255)' },
+    constrain: { args: 'value, low, high', about: 'Keeps a number between two others. constrain(value, 0, 255)' },
+    random: { args: 'low, high', about: 'Picks a random number. random(1, 7) gives 1 to 6.' },
+    min: { args: 'a, b', about: 'The smaller of two numbers.' },
+    max: { args: 'a, b', about: 'The bigger of two numbers.' },
+    abs: { args: 'number', about: 'The number without its minus.' },
+    'Serial.begin': {
+      args: 'baud',
+      about: 'Starts the Serial Monitor. Goes in setup(). Baud is how fast it talks, mostly 9600. Serial.begin(9600);',
+      choices: { baud: { 9600: 'Used most', 115200: 'Faster' } },
+    },
+    'Serial.print': { args: 'value', about: 'Shows something in the Serial Monitor.' },
+    'Serial.println': { args: 'value', about: 'Shows something in the Serial Monitor, then starts a new line.' },
+  } as Record<string, FunctionText>,
 }
 
 export type UiText = typeof en

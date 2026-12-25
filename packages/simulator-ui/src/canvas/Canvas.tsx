@@ -102,7 +102,7 @@ export function Canvas({ circuit, spawned, simulation, selectedIds, selectedPiec
     if (preview?.kind === 'move') return moveTogether(circuit, withPluggedIn(circuit.parts, preview.ids), preview.by)
     return circuit
   }, [circuit, preview])
-  const { running, simulate, findShort, burnt, shaking } = simulation
+  const { running, simulate, findShort, burnt, shaking, boards } = simulation
   const currents = useMemo(() => simulate(shown), [simulate, shown])
   const short = useMemo(() => findShort(shown), [findShort, shown])
 
@@ -370,6 +370,7 @@ export function Canvas({ circuit, spawned, simulation, selectedIds, selectedPiec
         burnt={burnt.includes(part.id)}
         shaking={shaking.includes(part.id)}
         current={currents.parts[part.id] ?? 0}
+        pins={boards[part.id]?.pins}
         selected={highlighted.includes(part.id)}
         pressable={running && !!definition.press}
         showPins={part.id === onlyId || !!draft || !!pulled}

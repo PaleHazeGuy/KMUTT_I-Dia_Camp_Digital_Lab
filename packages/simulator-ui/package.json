@@ -8,10 +8,19 @@
     "typecheck": "tsc -p ."
   },
   "dependencies": {
+    "@codemirror/autocomplete": "^6.20.4",
+    "@codemirror/commands": "^6.11.2",
+    "@codemirror/lang-cpp": "^6.0.3",
+    "@codemirror/language": "^6.13.1",
+    "@codemirror/lint": "^6.9.8",
+    "@codemirror/state": "^6.7.6",
+    "@codemirror/view": "^6.44.5",
     "@digital-lab/parts": "*",
     "@digital-lab/shared": "*",
     "@digital-lab/simulator": "*",
-    "@fontsource-variable/inter": "^6.0.0"
+    "@fontsource-variable/inter": "^6.0.0",
+    "@fontsource-variable/jetbrains-mono": "^6.0.0",
+    "@lezer/highlight": "^1.2.5"
   },
   "peerDependencies": {
     "react": "^19.0.0"

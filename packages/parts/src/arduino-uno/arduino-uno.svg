@@ -124,6 +124,10 @@
   <text x="120" y="127" fill="#777f7c" font-size="6.5" font-weight="600" text-anchor="middle">16.000</text>
   <rect x="148" y="57.5" width="8" height="5" rx="0.6" fill="#cec17d" stroke="#9c905c" stroke-width="0.5" />
   <rect x="150" y="58.7" width="4" height="2.6" rx="0.3" fill="#d6d6bc" data-role="indicator-L" />
+  <g fill="#ffc23d" style="opacity: var(--pin-13, 0)">
+    <circle cx="152" cy="60" r="8" opacity="0.4" />
+    <rect x="149" y="58" width="6" height="4" rx="0.5" />
+  </g>
   <text x="145" y="62" fill="#e9eff0" font-size="6.4" font-weight="700" text-anchor="end">L</text>
   <rect x="148" y="83.5" width="8" height="5" rx="0.6" fill="#cec17d" stroke="#9c905c" stroke-width="0.5" />
   <rect x="150" y="84.7" width="4" height="2.6" rx="0.3" fill="#d6d6bc" data-role="indicator-TX" />

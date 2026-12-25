@@ -1,0 +1,70 @@
+.editor {
+  flex: 1;
+  min-height: 160px;
+  overflow: hidden;
+  border-radius: var(--radius);
+  background: var(--code-background);
+}
+
+.editor:focus-within {
+  outline: 2px solid var(--accent);
+}
+
+.empty {
+  margin: 0;
+  padding: 0 4px;
+  color: var(--muted);
+}
+
+.problem {
+  display: flex;
+  gap: 10px;
+  width: 100%;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--fill);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.problem:hover {
+  background: var(--fill-hover);
+}
+
+.problem:focus-visible {
+  outline: 3px solid var(--accent);
+}
+
+.problem svg {
+  flex: none;
+  color: var(--wrong);
+}
+
+.serial h3 {
+  margin: 0 0 6px;
+  padding: 0 4px;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.serial pre {
+  height: 120px;
+  margin: 0;
+  padding: 10px 12px;
+  overflow: auto;
+  border-radius: var(--radius);
+  background: var(--code-background);
+  font: 0.8125rem/1.5 var(--font-code);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+.serial .empty {
+  padding: 0;
+  font-family: var(--font);
+}

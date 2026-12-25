@@ -10,15 +10,17 @@ interface Props {
   zoom: number
   theme: string
   running: boolean
+  codeOpen: boolean
   onUndo: () => void
   onRedo: () => void
   onHome: () => void
   onZoom: (factor: number) => void
   onToggleTheme: () => void
   onToggleRunning: () => void
+  onToggleCode: () => void
 }
 
-export function Toolbar({ canUndo, canRedo, zoom, theme, running, ...on }: Props) {
+export function Toolbar({ canUndo, canRedo, zoom, theme, running, codeOpen, ...on }: Props) {
   const text = useText()
   return (
     <header className={styles.toolbar}>
@@ -60,6 +62,10 @@ export function Toolbar({ canUndo, canRedo, zoom, theme, running, ...on }: Props
       </div>
 
       <div className={styles.group}>
+        <Button className={codeOpen ? styles.pressed : ''} tone="plain" title={text.codeHint} aria-pressed={codeOpen} onClick={on.onToggleCode}>
+          <Icon name="code" />
+          <span className={styles.label}>{text.code}</span>
+        </Button>
         <Button
           className={styles.run}
           tone={running ? 'normal' : 'action'}

@@ -18,9 +18,24 @@ const analog = (pin: number) => ({
   about: 'Your code can measure voltage here, from 0 to 5 V.',
 })
 
+const blink = `// Runs once, when the Arduino starts
+void setup() {
+  pinMode(13, OUTPUT);
+}
+
+// Runs again and again
+void loop() {
+  digitalWrite(13, HIGH);  // On
+  delay(1000);             // 1 second
+  digitalWrite(13, LOW);   // Off
+  delay(1000);
+}
+`
+
 export const text: PartDefinition['text'] = {
   en: {
     name: 'Arduino Uno',
+    sketch: blink,
     pins: {
       '5V': { name: '5V', about: 'Gives 5 volts to your circuit. Never join it straight to GND.' },
       '3V3': { name: '3.3V', about: 'Gives 3.3 volts to your circuit. Never join it straight to GND.' },

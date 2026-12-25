@@ -28,6 +28,8 @@ Set `contact` to `male` if the part has legs, or `female` if it has holes. Wires
 
 `electrics` says how the part behaves: `join` for pins connected by metal, `battery`, `resistor` or `led`. Metal that should not show on the canvas, like the GND pins of the Arduino, gets `hidden: true`. `limit` says how much current is too much. `live` turns the current through the part into CSS variables, so the SVG can show it. The LED uses it to glow.
 
+A part that runs Arduino code has `board` with its ground pin, and a first `sketch` in `text.ts`. Its `electrics` and `live` also get `pins`, which is what the code does to each pin right now. To teach the simulator a new Arduino function, add it to `packages/simulator/src/sketch/library.ts` and describe it under `functions` in `packages/simulator-ui/src/i18n/en.ts`.
+
 If clicking the part does something while the simulation runs, `press` returns its new settings. The slide switch uses it to flip.
 
 If a pin should give new wires a certain color, like red for +, set `wireColors`.

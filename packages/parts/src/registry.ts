@@ -1,3 +1,4 @@
+import type { PinStates } from '@digital-lab/simulator'
 import { arduinoUno } from './arduino-uno'
 import { battery } from './battery'
 import { breadboard } from './breadboard'
@@ -14,5 +15,5 @@ export const findPart = (type: string) => PARTS.find((part) => part.type === typ
 export const defaultSettings = (definition: PartDefinition): Settings =>
   Object.fromEntries((definition.settings ?? []).map((setting) => [setting.key, setting.default]))
 
-export const electricsOf = (part: { type: string; settings: Settings }) =>
-  findPart(part.type)?.electrics(part.settings) ?? []
+export const electricsOf = (part: { type: string; settings: Settings }, pins?: PinStates) =>
+  findPart(part.type)?.electrics(part.settings, pins) ?? []

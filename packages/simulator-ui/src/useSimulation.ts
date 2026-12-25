@@ -1,42 +1,65 @@
-import { contactsOf, electricsOf, findPart } from '@digital-lab/parts'
-import { findShortSpot, solve, type Circuit, type CircuitPart, type Currents } from '@digital-lab/simulator'
+import { contactsOf, currentsOf, electricsOf, findPart, type BoardPins } from '@digital-lab/parts'
+import { findShortSpot, type Circuit, type CircuitPart, type Currents } from '@digital-lab/simulator'
 import { useCallback, useEffect, useMemo, useState, type Dispatch, type SetStateAction } from 'react'
+import { useBoards } from './code/useBoards'
+import type { Sketches } from './code/useSketches'
 
 /** Long enough to see what is going on before it breaks. */
 const BURN_DELAY = 700
 const BLOW_UP_DELAY = 1300
-const NO_CURRENT: Currents = { parts: {}, wires: {}, strips: [] }
+const NO_CURRENT: Currents = { parts: {}, wires: {}, strips: [], volts: {} }
 
 const isSource = (part: CircuitPart) => findPart(part.type)?.limit?.then === 'shorts'
 
 const overloaded = (circuit: Circuit, currents: Currents) =>
   circuit.parts.filter(({ id, type }) => Math.abs(currents.parts[id] ?? 0) > (findPart(type)?.limit?.amps ?? Infinity))
 
-export function useSimulation(circuit: Circuit) {
+/** Parts that got too much current, and what the boards did at that moment. */
+interface Strain {
+  circuit: Circuit
+  ids: string[]
+  pins: BoardPins
+}
+
+export function useSimulation(circuit: Circuit, sketches: Sketches) {
   const [running, setRunning] = useState(false)
   const [burnt, setBurnt] = useState<string[]>([])
+  const [strain, setStrain] = useState<Strain | null>(null)
+  const boards = useBoards(circuit, sketches, running, burnt)
+  const { states, volts } = boards
+  const pins = useMemo(() => Object.fromEntries(Object.entries(states).map(([id, state]) => [id, state.pins])), [states])
 
   const simulate = useCallback(
-    (circuit: Circuit) => {
-      if (!running) return NO_CURRENT
-      return solve(circuit, (part) => (burnt.includes(part.id) ? [] : electricsOf(part)), contactsOf(circuit.parts))
-    },
-    [running, burnt],
+    (circuit: Circuit) => (running ? currentsOf(circuit, pins, (part) => !burnt.includes(part.id)) : NO_CURRENT),
+    [running, burnt, pins],
   )
 
+  const currents = useMemo(() => simulate(circuit), [simulate, circuit])
+  useEffect(() => {
+    volts.current = currents.volts
+  }, [volts, currents])
+
+  // Code can turn the current off again right away, but the part still suffered.
+  // So this remembers it until the circuit changes.
+  const tooMuch = overloaded(circuit, currents).map(({ id }) => id)
+  const known = strain?.circuit === circuit ? strain.ids : []
+  if (tooMuch.some((id) => !known.includes(id))) setStrain({ circuit, ids: [...new Set([...known, ...tooMuch])], pins })
+  const strained = running ? circuit.parts.filter(({ id }) => [...known, ...tooMuch].includes(id)) : []
+
   /** Also finds the short when it already blew up the battery, so you can see what to fix. */
+  const shortPins = running && strain && strained.some(isSource) ? strain.pins : pins
   const findShort = useCallback(
     (circuit: Circuit) => {
       if (!running) return null
       const contacts = contactsOf(circuit.parts)
-      const works = (part: CircuitPart) => isSource(part) || !burnt.includes(part.id)
-      const currents = solve(circuit, (part) => (works(part) ? electricsOf(part) : []), contacts)
+      const currents = currentsOf(circuit, shortPins, (part) => isSource(part) || !burnt.includes(part.id))
+      const tooMuch = overloaded(circuit, currents).map(({ id }) => id)
+      if (!tooMuch.length) return null
       const supplies = circuit.parts.flatMap((part) =>
-        electricsOf(part).flatMap((it) =>
+        electricsOf(part, shortPins[part.id]).flatMap((it) =>
           it.kind === 'battery' ? [{ plus: { partId: part.id, pin: it.plus }, minus: { partId: part.id, pin: it.minus } }] : [],
         ),
       )
-      const tooMuch = overloaded(circuit, currents).map(({ id }) => id)
       for (const supply of supplies.filter(({ plus }) => tooMuch.includes(plus.partId))) {
         // Mostly + to −, but joining 5V and 3.3V is a short circuit too
         const ends = [supply.minus, ...supplies.filter((other) => other !== supply).flatMap(({ plus, minus }) => [plus, minus])]
@@ -47,14 +70,13 @@ export function useSimulation(circuit: Circuit) {
       }
       return null
     },
-    [running, burnt],
+    [running, burnt, shortPins],
   )
-
-  const tooMuch = useMemo(() => overloaded(circuit, simulate(circuit)), [simulate, circuit])
   const hasShort = useMemo(() => !!findShort(circuit), [findShort, circuit])
 
-  useBreaking(tooMuch.filter((part) => !isSource(part)), BURN_DELAY, setBurnt)
-  useBreaking(tooMuch.filter(isSource), BLOW_UP_DELAY, setBurnt)
+  const breaking = strained.filter(({ id }) => !burnt.includes(id))
+  useBreaking(breaking.filter((part) => !isSource(part)), BURN_DELAY, setBurnt)
+  useBreaking(breaking.filter(isSource), BLOW_UP_DELAY, setBurnt)
 
   return {
     running,
@@ -62,14 +84,21 @@ export function useSimulation(circuit: Circuit) {
     findShort,
     hasShort,
     burnt,
+    /** By part id: what the code of each board is doing. */
+    boards: states,
     /** Power sources that are about to blow up. */
-    shaking: tooMuch.filter(isSource).map(({ id }) => id),
+    shaking: breaking.filter(isSource).map(({ id }) => id),
     burntPart: circuit.parts.find(({ id }) => burnt.includes(id)) ?? null,
     toggle() {
+      sketches.checkNow()
       setRunning(!running)
       setBurnt([])
+      setStrain(null)
     },
-    replaceBurnt: () => setBurnt([]),
+    replaceBurnt() {
+      setBurnt([])
+      setStrain(null)
+    },
   }
 }
 

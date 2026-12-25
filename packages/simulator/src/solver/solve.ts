@@ -26,6 +26,8 @@ export interface Currents {
   wires: Record<string, number>
   /** Inside joined pins: from one pin that is in use to the next. */
   strips: (Strip & { amps: number })[]
+  /** By part id and pin. Only the difference between two pins of the same circuit means something. */
+  volts: Record<string, Record<string, number>>
 }
 
 interface Branch {
@@ -120,7 +122,7 @@ export function solve(
     voltages = nodeVoltages(branches, nodes.size)
   }
 
-  const currents: Currents = { parts: {}, wires: {}, strips: [] }
+  const currents: Currents = { parts: {}, wires: {}, strips: [], volts: {} }
   const entering = new Map<string, number>()
   for (const { partId, kind, plusPin, minusPin, plus, minus, volts, ohms, on } of branches) {
     const across = voltages[plus] - voltages[minus]
@@ -130,6 +132,11 @@ export function solve(
     const out = kind === 'battery' ? amps : -amps
     entering.set(plusPin, (entering.get(plusPin) ?? 0) + out)
     entering.set(minusPin, (entering.get(minusPin) ?? 0) - out)
+  }
+  for (const { partId, element } of elements) {
+    if (element.kind === 'join') continue
+    const volts = (currents.volts[partId] ??= {})
+    for (const pin of pinsOf(element)) volts[pin] = voltages[nodeOf(key({ partId, pin }))]
   }
   metalCurrents(metal, entering).forEach((amps, index) => {
     const { wireId, strip } = metal[index]

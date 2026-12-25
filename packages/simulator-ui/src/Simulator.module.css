@@ -7,7 +7,7 @@
 }
 
 /* Typing fields still need it */
-.layout :is(input, textarea) {
+.layout :is(input, textarea, :global(.cm-content)) {
   -webkit-user-select: text;
   user-select: text;
 }
@@ -43,6 +43,47 @@
 .palette > *,
 .inspector > * {
   flex: 1;
+}
+
+.code {
+  position: absolute;
+  top: 80px;
+  right: 14px;
+  /* Only as wide as the canvas can spare */
+  width: min(420px, calc(100% - 28px));
+  max-height: calc(100% - 94px);
+  display: flex;
+  animation: appear 0.18s ease-out;
+}
+
+.code > * {
+  flex: 1;
+  min-width: 0;
+}
+
+.withBoard {
+  bottom: 14px;
+}
+
+.layout:has(.code) .inspector {
+  right: 448px;
+}
+
+.layout:has(.withBoard) .hint {
+  right: 448px;
+  left: 208px;
+}
+
+/* No room for both next to each other */
+@media (max-width: 900px) {
+  .layout:has(.code) .inspector {
+    display: none;
+  }
+
+  .layout:has(.withBoard) .hint {
+    right: 14px;
+    left: 14px;
+  }
 }
 
 .hint {

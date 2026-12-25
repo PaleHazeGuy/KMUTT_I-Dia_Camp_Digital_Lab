@@ -10,13 +10,24 @@ interface Props {
   hasShort: boolean
   burntPart: CircuitPart | null
   onReplace: () => void
+  onShowCode: () => void
 }
 
-export function SimulationWarning({ hasShort, burntPart, onReplace }: Props) {
+export function SimulationWarning({ hasShort, burntPart, onReplace, onShowCode }: Props) {
   const text = useText()
   const language = useLanguage()
   const definition = burntPart && findPart(burntPart.type)
-  if (!hasShort && !definition) return null
+  // Nothing is broken, so it must be the code
+  if (!hasShort && !definition)
+    return (
+      <Legend>
+        <span className={styles.warning}>
+          <Icon name="warning" />
+        </span>
+        {text.codeStopped}
+        <Button onClick={onShowCode}>{text.showCode}</Button>
+      </Legend>
+    )
   const name = definition?.text[language].name ?? ''
   const broken = definition?.limit?.then === 'shorts' ? text.blewUp(name) : text.burntOut(name)
   return (

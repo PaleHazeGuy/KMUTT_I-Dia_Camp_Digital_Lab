@@ -1,0 +1,84 @@
+import { findPart } from '@digital-lab/parts'
+import { Board, compile, Machine, type Circuit, type Currents, type PinStates, type Problem } from '@digital-lab/simulator'
+import { useEffect, useRef, useState } from 'react'
+import type { Sketches } from './useSketches'
+
+/** Milliseconds between two looks at the pins. Fast enough for the eye, and easy on slow computers. */
+const LOOK_EVERY = 33
+/** After a hiccup, like switching tabs, the code continues where it was instead of catching up. */
+const LONGEST_FRAME = 50
+const MAX_PRINTED = 5000
+
+export interface BoardState {
+  pins: PinStates
+  printed: string
+  /** What stopped the code while it ran. */
+  problem: Problem | null
+}
+
+/** Runs the code of every board in the circuit. */
+export function useBoards(circuit: Circuit, sketches: Sketches, running: boolean, burnt: string[]) {
+  const [states, setStates] = useState<Record<string, BoardState>>({})
+  const volts = useRef<Currents['volts']>({})
+  const boards = circuit.parts.flatMap((part) => {
+    const board = findPart(part.type)?.board
+    return board && !burnt.includes(part.id) ? [{ id: part.id, ground: board.ground, code: sketches.checked(part) }] : []
+  })
+  const latest = useRef(boards)
+  useEffect(() => {
+    latest.current = boards
+  })
+
+  const active = running && boards.length > 0
+  useEffect(() => {
+    if (!active) return
+    const machines = new Map<string, { code: string; machine: Machine | null; printed: string }>()
+    let last = performance.now()
+    let looked = 0
+    let shown = ''
+
+    const start = (id: string, ground: string, code: string) => {
+      const { program } = compile(code)
+      const board = new Board((pin) => (volts.current[id]?.[pin] ?? 0) - (volts.current[id]?.[ground] ?? 0))
+      machines.set(id, { code, machine: program && new Machine(program, board), printed: '' })
+    }
+
+    const look = () => {
+      const next = Object.fromEntries(
+        [...machines].flatMap(([id, running]) => {
+          const { machine } = running
+          if (!machine) return []
+          const { board, problem } = machine
+          running.printed = (running.printed + board.printed).slice(-MAX_PRINTED)
+          board.printed = ''
+          return [[id, { pins: board.look(machine.time), printed: running.printed, problem }]]
+        }),
+      )
+      const text = JSON.stringify(next)
+      if (text !== shown) setStates(next)
+      shown = text
+    }
+
+    let frame = requestAnimationFrame(function tick(now) {
+      const elapsed = Math.min(LONGEST_FRAME, Math.max(0, now - last))
+      last = now
+      for (const { id, ground, code } of latest.current) {
+        // New code starts from the beginning, like after an upload
+        if (machines.get(id)?.code !== code) start(id, ground, code)
+        machines.get(id)!.machine?.run(elapsed * 1000)
+      }
+      for (const id of machines.keys()) if (!latest.current.some((board) => board.id === id)) machines.delete(id)
+      if (now - looked >= LOOK_EVERY) {
+        looked = now
+        look()
+      }
+      frame = requestAnimationFrame(tick)
+    })
+    return () => {
+      cancelAnimationFrame(frame)
+      setStates({})
+    }
+  }, [active])
+
+  return { states, volts }
+}

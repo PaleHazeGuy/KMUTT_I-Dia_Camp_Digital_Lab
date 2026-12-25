@@ -1,8 +1,10 @@
-import { GRID, type Point } from '@digital-lab/parts'
-import type { CircuitPart } from '@digital-lab/simulator'
-import { useEffect, useRef, useState } from 'react'
+import { findPart, GRID, type Point } from '@digital-lab/parts'
+import { compile, type CircuitPart } from '@digital-lab/simulator'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Canvas } from './canvas/Canvas'
 import { useViewport } from './canvas/useViewport'
+import { CodePanel } from './code/CodePanel'
+import { useSketches } from './code/useSketches'
 import { useText } from './i18n'
 import { GroupInspector } from './inspector/GroupInspector'
 import { Inspector } from './inspector/Inspector'
@@ -32,7 +34,10 @@ export function Simulator() {
   const wiring = useWiring(editor)
   const viewport = useViewport()
   const { theme, toggleTheme } = useTheme()
-  const simulation = useSimulation(editor.circuit)
+  const sketches = useSketches()
+  const simulation = useSimulation(editor.circuit, sketches)
+  const [codeOpen, setCodeOpen] = useState(false)
+  const [boardId, setBoardId] = useState<string | null>(null)
   const [listOpen, setListOpen] = useState(true)
   const [spawned, setSpawned] = useState<CircuitPart | null>(null)
   const spawnPoint = useRef<Point>({ x: 0, y: 0 })
@@ -71,9 +76,19 @@ export function Simulator() {
 
   const inspected = spawned ?? editor.selected
 
+  const boards = editor.circuit.parts.filter(({ type }) => findPart(type)?.board)
+  const board = boards.find(({ id }) => id === boardId) ?? boards[0] ?? null
+  // The code follows the board you click, and stays when you click something else
+  if (editor.selected && editor.selected.id !== boardId && boards.includes(editor.selected)) setBoardId(editor.selected.id)
+  const codes = boards.map(sketches.checked).join('\0')
+  const mistakes = useMemo(() => codes.split('\0').map((code) => !!compile(code).problem), [codes])
+  const stoppedBoard = boards.find(({ id }, index) => mistakes[index] || simulation.boards[id]?.problem)
+  // With the code open, the mistake is already on the screen
+  const codeStopped = !!stoppedBoard && !(codeOpen && stoppedBoard === board)
+
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.target instanceof HTMLElement && event.target.closest('textarea, input:not([type=radio])')) return
+      if (event.target instanceof HTMLElement && event.target.closest('textarea, input:not([type=radio]), .cm-editor')) return
       // event.code is the physical key, so shortcuts still work on a Thai keyboard layout
       const undoKey = (event.ctrlKey || event.metaKey) && event.code === 'KeyZ' && !event.shiftKey
       if (event.code === 'KeyS' && !event.repeat && !event.ctrlKey && !event.metaKey) simulation.toggle()
@@ -138,10 +153,12 @@ export function Simulator() {
           running={simulation.running}
           onUndo={editor.undo}
           onRedo={editor.redo}
-          onHome={() => viewport.showAll(editor.bounds(), listOpen)}
+          onHome={() => viewport.showAll(editor.bounds(), listOpen, codeOpen)}
           onZoom={viewport.zoomBy}
           onToggleTheme={toggleTheme}
           onToggleRunning={simulation.toggle}
+          codeOpen={codeOpen}
+          onToggleCode={() => setCodeOpen(!codeOpen)}
         />
       </div>
       <aside className={styles.palette}>
@@ -154,6 +171,19 @@ export function Simulator() {
           onCancel={endSpawn}
         />
       </aside>
+      {codeOpen && (
+        <aside className={board ? `${styles.code} ${styles.withBoard}` : styles.code}>
+          <CodePanel
+            boards={boards}
+            board={board}
+            sketches={sketches}
+            running={simulation.running}
+            state={board ? simulation.boards[board.id] : undefined}
+            onChoose={editor.select}
+            onAddBoard={() => addFromList('arduino-uno')}
+          />
+        </aside>
+      )}
       {inspected && (
         <aside className={styles.inspector}>
           <Inspector
@@ -161,6 +191,7 @@ export function Simulator() {
             onChange={editor.changeSetting}
             onRotate={editor.rotateSelected}
             onDelete={editor.removeSelected}
+            onShowCode={codeOpen ? undefined : () => setCodeOpen(true)}
           />
         </aside>
       )}
@@ -189,12 +220,16 @@ export function Simulator() {
           <WiringHint pinTaken={wiring.draft.pinTaken} onCancel={wiring.cancel} />
         </div>
       )}
-      {!wiring.draft && (simulation.hasShort || simulation.burntPart) && (
+      {!wiring.draft && simulation.running && (simulation.hasShort || simulation.burntPart || codeStopped) && (
         <div className={styles.hint}>
           <SimulationWarning
             hasShort={simulation.hasShort}
             burntPart={simulation.burntPart}
             onReplace={simulation.replaceBurnt}
+            onShowCode={() => {
+              setCodeOpen(true)
+              if (stoppedBoard) editor.select(stoppedBoard.id)
+            }}
           />
         </div>
       )}

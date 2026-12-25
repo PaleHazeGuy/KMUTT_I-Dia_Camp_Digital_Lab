@@ -42,6 +42,12 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* The panel it belongs to is open */
+.group .pressed {
+  background: var(--fill);
+  color: var(--accent);
+}
+
 /* Same size for Start and Stop, so nothing jumps */
 .run {
   min-width: 182px;
