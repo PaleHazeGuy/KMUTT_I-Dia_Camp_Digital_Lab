@@ -8,6 +8,7 @@ const thaiRight = 'ต่อถึงขาขวาอีกขาตลอด�
 export const text: PartDefinition['text'] = {
   en: {
     name: 'Push Button',
+    alsoCalled: 'switch press',
     pins: {
       A1: { name: 'Left Side, Top', about: left },
       A2: { name: 'Left Side, Bottom', about: left },
@@ -17,6 +18,7 @@ export const text: PartDefinition['text'] = {
   },
   th: {
     name: 'ปุ่มกด',
+    alsoCalled: 'สวิตช์ สวิทช์ กดติดปล่อยดับ',
     pins: {
       A1: { name: 'ด้านซ้าย ขาบน', about: thaiLeft },
       A2: { name: 'ด้านซ้าย ขาล่าง', about: thaiLeft },

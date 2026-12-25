@@ -3,6 +3,7 @@ import type { PartDefinition } from '../types'
 export const text: PartDefinition['text'] = {
   en: {
     name: 'AA Battery',
+    alsoCalled: 'power cell',
     pins: {
       positive: { name: 'Positive (+)', about: 'Current leaves the battery here and goes around the circuit.' },
       negative: { name: 'Negative (−)', about: 'Current comes back to the battery here.' },
@@ -13,6 +14,7 @@ export const text: PartDefinition['text'] = {
   },
   th: {
     name: 'ถ่าน AA',
+    alsoCalled: 'แบตเตอรี่ แบต ไฟ',
     pins: {
       positive: { name: 'ขั้วบวก (+)', about: 'กระแสไฟออกจากถ่านตรงนี้ แล้ววิ่งไปรอบวงจร' },
       negative: { name: 'ขั้วลบ (−)', about: 'กระแสไฟกลับเข้าถ่านตรงนี้' },

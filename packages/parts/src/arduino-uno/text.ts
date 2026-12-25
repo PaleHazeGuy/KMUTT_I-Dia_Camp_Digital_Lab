@@ -66,6 +66,7 @@ void loop() {
 export const text: PartDefinition['text'] = {
   en: {
     name: 'Arduino Uno',
+    alsoCalled: 'board microcontroller',
     sketch: blink,
     pins: {
       '5V': { name: '5V', about: 'Gives 5 volts to your circuit. Never join it straight to GND.' },
@@ -104,6 +105,7 @@ export const text: PartDefinition['text'] = {
   },
   th: {
     name: 'Arduino Uno',
+    alsoCalled: 'บอร์ด อาดุยโน่ ไมโครคอนโทรลเลอร์',
     sketch: thaiBlink,
     pins: {
       '5V': { name: '5V', about: 'จ่ายไฟ 5 โวลต์ให้วงจร ห้ามต่อตรงเข้า GND' },

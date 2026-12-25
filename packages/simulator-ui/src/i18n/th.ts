@@ -11,6 +11,8 @@ const typeName = (type = '') => ({ text: 'ข้อความ', number: 'ต�
 /** Words from the code, like HIGH and setup(), and Serial Monitor stay in English, because that is what students see in Arduino. */
 export const th: UiText = {
   parts: 'อุปกรณ์',
+  search: 'ค้นหา',
+  nothingFound: (words) => `ไม่เจออุปกรณ์ที่ตรงกับ “${words}”`,
   emptyTitle: 'มาต่อวงจรแรกกัน',
   emptyHint: 'ลากอุปกรณ์จากรายการมาวางตรงนี้',
   emptyHintFolded: 'เปิดรายการอุปกรณ์ แล้วลากมาวางตรงนี้',

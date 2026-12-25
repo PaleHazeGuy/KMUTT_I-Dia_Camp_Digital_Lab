@@ -4,6 +4,7 @@ import { HOLES } from './holes'
 export const text: PartDefinition['text'] = {
   en: {
     name: 'Breadboard',
+    alsoCalled: 'protoboard holes',
     pins: Object.fromEntries(
       HOLES.map(({ id, column, strip }) => {
         if (strip.endsWith('positive')) return [id, { name: '+ Rail', about: 'Every hole along this red line is joined. Use it for +.' }]
@@ -14,6 +15,7 @@ export const text: PartDefinition['text'] = {
   },
   th: {
     name: 'เบรดบอร์ด',
+    alsoCalled: 'โพรโทบอร์ด โปรโตบอร์ด โฟโต้บอร์ด แผงต่อวงจร',
     pins: Object.fromEntries(
       HOLES.map(({ id, column, strip }) => {
         if (strip.endsWith('positive')) return [id, { name: 'ราง +', about: 'ทุกรูตามเส้นสีแดงนี้ต่อถึงกัน ใช้สำหรับ +' }]

@@ -21,6 +21,8 @@ const meant = (hint?: string) => (hint ? ` Did you mean ${hint}?` : '')
 
 export const en = {
   parts: 'Components',
+  search: 'Search',
+  nothingFound: (words: string) => `No component matches “${words}”.`,
   emptyTitle: 'Build Your First Circuit',
   emptyHint: 'Drag a component from the list and drop it here.',
   emptyHintFolded: 'Open Components, then drag one here.',
