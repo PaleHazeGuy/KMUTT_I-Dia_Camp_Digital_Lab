@@ -21,6 +21,8 @@ const ICONS = {
   play: <path d="M7.5 5.2v13.6a.8.8 0 0 0 1.2.7l11-6.8a.8.8 0 0 0 0-1.4l-11-6.8a.8.8 0 0 0-1.2.7Z" fill="currentColor" />,
   stop: <rect x="6" y="6" width="12" height="12" rx="1.5" fill="currentColor" />,
   warning: <path d="M10.5 4.5 3 17.5a1.7 1.7 0 0 0 1.5 2.5h15a1.7 1.7 0 0 0 1.5-2.5l-7.5-13a1.7 1.7 0 0 0-3 0ZM12 9.5v4M12 16.8v.1" />,
+  up: <path d="m5.5 15 6.5-6.5 6.5 6.5" />,
+  down: <path d="m5.5 9 6.5 6.5L18.5 9" />,
   minus: <path d="M5 12h14" />,
   plus: <path d="M5 12h14M12 5v14" />,
   sun: (

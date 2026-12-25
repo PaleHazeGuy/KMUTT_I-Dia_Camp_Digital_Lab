@@ -6,6 +6,7 @@ import type { Viewport } from './useViewport'
 
 const GAP = 16
 const ROOM = { width: 270, height: 150 }
+const TOOLBAR = 74
 /** Keeps the names printed next to the holes readable. */
 const LABELS = 48
 
@@ -30,7 +31,7 @@ export function PinTip({ pin, definition, taken, viewport }: Props) {
   const x = view.x + (pin.x + pin.out.x * inset) * view.zoom
   const y = view.y + (pin.y + pin.out.y * inset) * view.zoom
   const [toX, toY] = [x + pin.out.x * ROOM.width, y + pin.out.y * ROOM.height]
-  const flip = toX < 0 || toX > clientWidth || toY < 0 || toY > clientHeight ? -1 : 1
+  const flip = toX < 0 || toX > clientWidth || toY < TOOLBAR || toY > clientHeight ? -1 : 1
   const side = { x: pin.out.x * flip, y: pin.out.y * flip }
   // No room outside the board, so go over it, but not over the pin and its name
   const back = pin.contact === 'female' && flip < 0 ? (inset + LABELS) * view.zoom : 0

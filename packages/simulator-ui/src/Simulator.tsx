@@ -33,6 +33,7 @@ export function Simulator() {
   const viewport = useViewport()
   const { theme, toggleTheme } = useTheme()
   const simulation = useSimulation(editor.circuit)
+  const [listOpen, setListOpen] = useState(true)
   const [spawned, setSpawned] = useState<CircuitPart | null>(null)
   const spawnPoint = useRef<Point>({ x: 0, y: 0 })
   const spawnCanceled = useRef(false)
@@ -125,7 +126,7 @@ export function Simulator() {
       {!editor.circuit.parts.length && !spawned && (
         <div className={styles.empty}>
           <h2>{text.emptyTitle}</h2>
-          <p>{text.emptyHint}</p>
+          <p>{listOpen ? text.emptyHint : text.emptyHintFolded}</p>
         </div>
       )}
       <div className={styles.toolbar}>
@@ -137,7 +138,7 @@ export function Simulator() {
           running={simulation.running}
           onUndo={editor.undo}
           onRedo={editor.redo}
-          onHome={() => viewport.showAll(editor.bounds())}
+          onHome={() => viewport.showAll(editor.bounds(), listOpen)}
           onZoom={viewport.zoomBy}
           onToggleTheme={toggleTheme}
           onToggleRunning={simulation.toggle}
@@ -145,6 +146,8 @@ export function Simulator() {
       </div>
       <aside className={styles.palette}>
         <Palette
+          open={listOpen}
+          onToggle={() => setListOpen(!listOpen)}
           onAdd={addFromList}
           onDrag={dragSpawned}
           onDrop={dropSpawned}

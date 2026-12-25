@@ -87,11 +87,11 @@
 
 @media (max-width: 720px) {
   .palette {
-    width: 142px;
+    width: 162px;
   }
 
   .empty {
-    inset: 44% 14px auto 170px;
+    inset: 44% 14px auto 190px;
   }
 }
 
