@@ -5,6 +5,16 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="icon" href="data:," />
     <title>Digital Lab Simulator</title>
+    <!-- Before anything is drawn, so a dark page does not flash white. Same key and colors as in simulator-ui/src/theme -->
+    <style>
+      html { background: #f5f5f7; }
+      html[data-theme='dark'] { background: #3c3d41; }
+    </style>
+    <script>
+      try {
+        if (localStorage.getItem('digital-lab-theme') === 'dark') document.documentElement.dataset.theme = 'dark'
+      } catch {}
+    </script>
   </head>
   <body>
     <div id="root"></div>

@@ -1,6 +1,6 @@
 import { findPart, GRID, type Point } from '@digital-lab/parts'
 import { compile, type CircuitPart } from '@digital-lab/simulator'
-import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
+import { useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Canvas } from './canvas/Canvas'
 import { useViewport } from './canvas/useViewport'
 import { ContextMenu, type MenuItem } from './components/ContextMenu'
@@ -81,11 +81,11 @@ export function Simulator() {
   const { codes: changedCodes } = sketches
   useEffect(() => saveWork({ circuit, codes: changedCodes }), [circuit, changedCodes])
 
-  // Saved work can be anywhere on the canvas
+  // Saved work can be anywhere on the canvas. Already in view when the page appears
   const lookAtSaved = useEffectEvent(() => {
-    if (saved.circuit.parts.length || saved.circuit.wires.length) viewport.showAll(editor.bounds(), listOpen, codeOpen)
+    if (saved.circuit.parts.length || saved.circuit.wires.length) viewport.showAll(editor.bounds(), listOpen, codeOpen, true)
   })
-  useEffect(() => lookAtSaved(), [])
+  useLayoutEffect(() => lookAtSaved(), [])
 
   const [menuAt, setMenuAt] = useState<Point | null>(null)
   const selectAll = () => editor.selectMany([...editor.circuit.parts, ...editor.circuit.wires].map(({ id }) => id))

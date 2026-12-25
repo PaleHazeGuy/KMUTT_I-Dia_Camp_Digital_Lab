@@ -45,9 +45,9 @@ export function useViewport() {
     })
   }, [])
 
-  const glideTo = (target: typeof START) => {
+  const glideTo = (target: typeof START, instantly = false) => {
     cancelAnimationFrame(frame.current)
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return setView(target)
+    if (instantly || matchMedia('(prefers-reduced-motion: reduce)').matches) return setView(target)
     const start = performance.now()
     const step = (now: number) => {
       const progress = Math.min(1, Math.max(0, (now - start) / 300))
@@ -64,19 +64,20 @@ export function useViewport() {
   }
 
   /** Moves the camera so everything in the bounds is visible. */
-  const showAll = (bounds: Bounds | null, listOpen: boolean, codeOpen: boolean) => {
-    if (!bounds) return glideTo(START)
+  const showAll = (bounds: Bounds | null, listOpen: boolean, codeOpen: boolean, instantly = false) => {
+    if (!bounds) return glideTo(START, instantly)
     const { width, height } = ref.current!.getBoundingClientRect()
     const left = listOpen ? COVERED.left : MARGIN
     const freeWidth = Math.max(100, width - left - (codeOpen ? COVERED.rightWithCode : COVERED.right))
     const freeHeight = Math.max(100, height - COVERED.top - COVERED.bottom)
     const fit = Math.min(freeWidth / (bounds.right - bounds.left), freeHeight / (bounds.bottom - bounds.top))
     const zoom = Math.max(MIN_ZOOM, Math.min(1, fit))
-    glideTo({
+    const target = {
       zoom,
       x: left + freeWidth / 2 - ((bounds.left + bounds.right) / 2) * zoom,
       y: COVERED.top + freeHeight / 2 - ((bounds.top + bounds.bottom) / 2) * zoom,
-    })
+    }
+    glideTo(target, instantly)
   }
 
   return {
