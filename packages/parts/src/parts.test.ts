@@ -37,7 +37,7 @@ describe.each(PARTS)('$type', (part) => {
     for (const text of Object.values(part.text)) {
       expect(Object.keys(text.pins).sort()).toEqual([...part.pins].sort())
       for (const setting of part.settings ?? [])
-        expect(Object.keys(text.settings?.[setting.key].options ?? {}).sort()).toEqual([...setting.options].sort())
+        expect(Object.keys(text.settings?.[setting.key].options ?? {}).sort()).toEqual(setting.slider ? [] : [...setting.options].sort())
     }
   })
 

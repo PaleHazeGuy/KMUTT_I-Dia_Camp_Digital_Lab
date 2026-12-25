@@ -1,5 +1,5 @@
 import { findPart, GRID, type Point } from '@digital-lab/parts'
-import { compile, type CircuitPart } from '@digital-lab/simulator'
+import { compile, updatePart, type CircuitPart } from '@digital-lab/simulator'
 import { useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Canvas } from './canvas/Canvas'
 import { useViewport } from './canvas/useViewport'
@@ -39,7 +39,14 @@ export function Simulator() {
   const viewport = useViewport()
   const { theme, toggleTheme } = useTheme()
   const sketches = useSketches(saved.codes)
-  const simulation = useSimulation(editor.circuit, sketches)
+  // A button that is held or a knob that is turning. Only becomes a real change, with undo, when it is done
+  const [touched, setTouched] = useState<{ id: string; settings: CircuitPart['settings'] } | null>(null)
+  const touch = (id: string, settings: CircuitPart['settings'] | null) => setTouched(settings && { id, settings })
+  const liveCircuit = useMemo(() => {
+    const part = touched && editor.circuit.parts.find(({ id }) => id === touched.id)
+    return part ? updatePart(editor.circuit, part.id, { settings: { ...part.settings, ...touched.settings } }) : editor.circuit
+  }, [editor.circuit, touched])
+  const simulation = useSimulation(liveCircuit, sketches)
   const [codeOpen, setCodeOpen] = useState(false)
   const [boardId, setBoardId] = useState<string | null>(null)
   const [listOpen, setListOpen] = useState(true)
@@ -92,7 +99,7 @@ export function Simulator() {
   const [menuAt, setMenuAt] = useState<Point | null>(null)
   const selectAll = () => editor.selectMany([...editor.circuit.parts, ...editor.circuit.wires].map(({ id }) => id))
 
-  const inspected = spawned ?? editor.selected
+  const inspected = spawned ?? liveCircuit.parts.find(({ id }) => id === editor.selected?.id)
 
   const boards = editor.circuit.parts.filter(({ type }) => findPart(type)?.board)
   const board = boards.find(({ id }) => id === boardId) ?? boards[0] ?? null
@@ -204,7 +211,7 @@ export function Simulator() {
       }}
     >
       <Canvas
-        circuit={editor.circuit}
+        circuit={liveCircuit}
         spawned={spawned}
         simulation={simulation}
         selectedIds={editor.selectedIds}
@@ -214,6 +221,8 @@ export function Simulator() {
         wireColor={editor.wireColor}
         isTaken={editor.isTaken}
         onPress={editor.press}
+        onTouch={touch}
+        onChangeSettings={editor.changeSettings}
         onSelect={editor.select}
         onSelectMany={editor.selectMany}
         onMove={editor.move}
@@ -271,7 +280,8 @@ export function Simulator() {
         <aside className={styles.inspector}>
           <Inspector
             part={inspected}
-            onChange={editor.changeSetting}
+            onChange={editor.changeSettings}
+            onTouch={touch}
             onRotate={editor.rotateSelected}
             onFlip={editor.flipSelected}
             onDelete={editor.removeSelected}

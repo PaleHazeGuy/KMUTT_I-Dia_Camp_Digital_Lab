@@ -1,4 +1,4 @@
-import { boundsOf, contactsOf, findPart, GRID, snap, withPluggedIn, type Point } from '@digital-lab/parts'
+import { boundsOf, contactsOf, findPart, GRID, snap, withPluggedIn, type Point, type Settings } from '@digital-lab/parts'
 import {
   isPlugged,
   movePlug,
@@ -41,6 +41,9 @@ interface Props {
   wireColor: (from: PinRef, to?: PinRef) => WireColor
   isTaken: (pin: PinRef) => boolean
   onPress: (part: CircuitPart) => void
+  /** Holding a button or turning a knob. null when it is let go. */
+  onTouch: (id: string, settings: Settings | null) => void
+  onChangeSettings: (id: string, settings: Settings) => void
   onSelect: (id: string | null, piece?: WirePiece) => void
   onSelectMany: (ids: string[]) => void
   onMove: (ids: string[], by: Point) => void
@@ -57,6 +60,8 @@ type Drag =
   | { kind: 'corner'; wireId: string; corners: Point[]; index: number }
   | { kind: 'plug'; wireId: string; end: 'from' | 'to'; plug: LooseEnd; to: WireEnd | null }
   | { kind: 'wire' }
+  | { kind: 'hold'; partId: string }
+  | { kind: 'turn'; partId: string; setting: string; sweep: number; center: Point; angle: number; value: number }
 
 type Preview =
   | { kind: 'move'; ids: string[]; by: Point }
@@ -68,6 +73,9 @@ type Preview =
 const START_REACH = 11
 const SNAP_REACH = 20
 const DRAG_DISTANCE = 5
+
+/** Degrees clockwise around a point. */
+const angleAround = (center: Point, { clientX, clientY }: PointerEvent) => (Math.atan2(clientY - center.y, clientX - center.x) * 180) / Math.PI
 
 /** Shift, Ctrl or Command adds to the selection. */
 const isAdding = (event: PointerEvent) => event.shiftKey || event.ctrlKey || event.metaKey
@@ -130,8 +138,12 @@ export function Canvas({ circuit, spawned, simulation, selectedIds, selectedPiec
     return nearest
   }
 
+  /** On a button or knob that works right now. */
+  const touches = ({ target }: { target: EventTarget }) => (running ? (target as Element).closest('[data-touch]') : null)
+
   /** The pin to start a wire from. A hole under a part or a wire can't be reached. */
   const pinUnder = (event: PointerEvent) => {
+    if (touches(event)) return null
     const pin = nearestPin(toWorld(event.clientX, event.clientY), START_REACH)
     if (pin?.contact !== 'female') return pin
     const top = (event.target as Element).closest('[data-part], [data-wire]')
@@ -213,6 +225,20 @@ export function Canvas({ circuit, spawned, simulation, selectedIds, selectedPiec
   const pressPart = (event: PointerEvent, part: CircuitPart) => {
     if (event.button !== 0 || pressGroup(event, part.id)) return
     event.stopPropagation()
+    const touched = touches(event)
+    const { hold, knob } = findPart(part.type)!
+    if (touched && hold) {
+      press(event, { kind: 'hold', partId: part.id })
+      on.onTouch(part.id, hold)
+      return
+    }
+    if (touched && knob) {
+      const { left, top, width, height } = touched.getBoundingClientRect()
+      const center = { x: left + width / 2, y: top + height / 2 }
+      press(event, { kind: 'turn', partId: part.id, ...knob, center, angle: angleAround(center, event), value: Number(part.settings[knob.setting]) })
+      on.onSelect(part.id)
+      return
+    }
     press(event, { kind: 'move', ids: [part.id], by: { x: 0, y: 0 }, onClick: () => running && on.onPress(part) })
     on.onSelect(part.id)
   }
@@ -267,6 +293,14 @@ export function Canvas({ circuit, spawned, simulation, selectedIds, selectedPiec
     const moveY = event.clientY - pressedAt.current.y
     if (Math.hypot(moveX, moveY) > DRAG_DISTANCE) dragged.current = true
 
+    if (current.kind === 'turn') {
+      const angle = angleAround(current.center, event)
+      // The short way around, also past the point where the angle starts over
+      const by = ((angle - current.angle + 540) % 360) - 180
+      current.angle = angle
+      current.value = Math.min(100, Math.max(0, current.value + (by / current.sweep) * 100))
+      on.onTouch(current.partId, { [current.setting]: String(Math.round(current.value)) })
+    }
     if (current.kind === 'pan') pan(current.viewX + moveX, current.viewY + moveY)
     if (current.kind === 'move' && dragged.current) {
       current.by = { x: snap(moveX / view.zoom), y: snap(moveY / view.zoom) }
@@ -302,6 +336,7 @@ export function Canvas({ circuit, spawned, simulation, selectedIds, selectedPiec
       if (dragged.current) on.onMove(current.ids, current.by)
       else current.onClick?.()
     }
+    if (current?.kind === 'turn') on.onChangeSettings(current.partId, { [current.setting]: String(Math.round(current.value)) })
     if (current?.kind === 'box' && dragged.current) on.onSelectMany(current.ids)
     if (current?.kind === 'corner' && dragged.current) {
       on.onBend(current.wireId, current.corners)
@@ -317,6 +352,7 @@ export function Canvas({ circuit, spawned, simulation, selectedIds, selectedPiec
   }
 
   const stop = () => {
+    if (drag.current?.kind === 'hold' || drag.current?.kind === 'turn') on.onTouch(drag.current.partId, null)
     drag.current = null
     setPreview(null)
   }
@@ -383,12 +419,13 @@ export function Canvas({ circuit, spawned, simulation, selectedIds, selectedPiec
         current={currents.parts[part.id] ?? 0}
         pins={boards[part.id]?.pins}
         selected={highlighted.includes(part.id)}
-        pressable={running && !!definition.press}
+        pressable={running && !!(definition.press || definition.hold)}
         showPins={part.id === onlyId || !!draft || !!pulled}
         activePin={[target?.ref, hovered].find((pin) => pin?.partId === part.id)?.pin ?? null}
         onPointerDown={(event) => pressPart(event, part)}
         onFocus={() => !draft && !drag.current && !selectedIds.includes(part.id) && on.onSelect(part.id)}
-        onPress={() => on.onPress(part)}
+        onPress={() => (definition.hold ? on.onTouch(part.id, definition.hold) : on.onPress(part))}
+        onLetGo={definition.hold && (() => !drag.current && on.onTouch(part.id, null))}
         onChoosePin={(pin) => wiring.choosePin({ partId: part.id, pin })}
         onFocusPin={(pin) => hover(pin ? { partId: part.id, pin } : null)}
       />
@@ -398,7 +435,7 @@ export function Canvas({ circuit, spawned, simulation, selectedIds, selectedPiec
   const canvas = (
     <svg
       ref={ref}
-      className={draft || (hovered && !isTaken(hovered)) ? `${styles.canvas} ${styles.wiring}` : styles.canvas}
+      className={`${styles.canvas} ${draft || (hovered && !isTaken(hovered)) ? styles.wiring : ''} ${running ? styles.running : ''}`}
       role="application"
       aria-label={text.canvas}
       onPointerDownCapture={pressWiring}

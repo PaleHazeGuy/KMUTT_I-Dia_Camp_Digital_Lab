@@ -148,9 +148,10 @@ export function useCircuitEditor(saved: Circuit) {
       change((old) => updatePart(old, selected.id, flipped))
     },
 
-    changeSetting(key: string, value: string) {
-      if (!selected) return
-      change((old) => updatePart(old, selected.id, { settings: { ...selected.settings, [key]: value } }))
+    changeSettings(id: string, changes: CircuitPart['settings']) {
+      const part = circuit.parts.find((other) => other.id === id)
+      if (!part || Object.entries(changes).every(([key, value]) => part.settings[key] === value)) return
+      change((old) => updatePart(old, id, { settings: { ...part.settings, ...changes } }))
     },
 
     /** Clicking a part while the simulation runs. */

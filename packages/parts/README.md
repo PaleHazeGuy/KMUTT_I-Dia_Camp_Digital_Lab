@@ -30,7 +30,7 @@ Set `contact` to `male` if the part has legs, or `female` if it has holes. Wires
 
 A part that runs Arduino code has `board` with its ground pin, and a first `sketch` in `text.ts`. Its `electrics` and `live` also get `pins`, which is what the code does to each pin right now. To teach the simulator a new Arduino function, add it to `packages/simulator/src/sketch/library.ts` and describe it under `functions` in `packages/simulator-ui/src/i18n/en.ts`.
 
-If clicking the part does something while the simulation runs, `press` returns its new settings. The slide switch uses it to flip.
+If clicking the part does something while the simulation runs, `press` returns its new settings. The slide switch uses it to flip. A push button uses `hold` instead, which is only added to the settings while you hold it down. A potentiometer has a `knob` you can turn. For those two, put `data-touch` on the group in the SVG that should react to the mouse.
 
 Set `flips: true` if it makes sense to mirror the part, so its legs trade places. Only the LED does.
 

@@ -27,6 +27,8 @@ interface Props {
   onPointerDown: (event: PointerEvent) => void
   onFocus: () => void
   onPress?: () => void
+  /** After pressing it with the keyboard. */
+  onLetGo?: () => void
   onChoosePin: (pin: string) => void
   onFocusPin: (pin: string | null) => void
 }
@@ -38,7 +40,7 @@ export function PartView({ part, definition, burnt, shaking, current, pins: stat
   const joined = hasHoles && activePin && definition.electrics(part.settings).find((it) => it.kind === 'join' && !it.hidden && it.pins.includes(activePin))
   return (
     <g
-      className={`${styles.part} ${selected ? styles.selected : ''} ${showPins ? styles.showPins : ''} ${pressable ? styles.pressable : ''} ${shaking ? shake.shaking : ''}`}
+      className={`${styles.part} ${selected ? styles.selected : ''} ${showPins ? styles.showPins : ''} ${pressable && definition.press ? styles.pressable : ''} ${shaking ? shake.shaking : ''}`}
       transform={`translate(${part.x} ${part.y}) rotate(${part.rotation * 90})`}
       data-part={part.id}
       role="group"
@@ -46,6 +48,8 @@ export function PartView({ part, definition, burnt, shaking, current, pins: stat
       aria-label={text.name}
       onPointerDown={on.onPointerDown}
       onFocus={on.onFocus}
+      onKeyUp={on.onLetGo}
+      onBlur={on.onLetGo}
       onKeyDown={(event) => {
         if (!pressable || event.target !== event.currentTarget || (event.code !== 'Enter' && event.code !== 'Space')) return
         event.preventDefault()

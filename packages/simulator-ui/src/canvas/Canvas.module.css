@@ -25,6 +25,10 @@
   cursor: pointer;
 }
 
+.running [data-touch] {
+  cursor: pointer;
+}
+
 .part:focus-visible .outline {
   stroke-width: 5;
 }

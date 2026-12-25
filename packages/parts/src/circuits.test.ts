@@ -260,3 +260,38 @@ describe('arduino', () => {
 test('the code every board starts with has no mistakes', () => {
   for (const { board, text } of PARTS) if (board) for (const { sketch } of Object.values(text)) expect(compile(sketch!).problem).toBeNull()
 })
+
+describe('things to touch', () => {
+  const uno = ['arduino-uno'] as [string]
+
+  test('a button only joins its sides while it is pressed', () => {
+    const lit = (settings: Record<string, string>) =>
+      currents({ battery: twoCells, button: ['push-button', settings], r: ['resistor', { ohms: '220' }], led: ['led'] }, [
+        'battery.positive button.A2',
+        'button.B1 r.1',
+        'r.2 led.anode',
+        'led.cathode battery.negative',
+      ]).led > 0
+    expect(lit({})).toBe(false)
+    expect(lit(findPart('push-button')!.hold!)).toBe(true)
+  })
+
+  test('a button fits over the gap of a breadboard', () => {
+    const at = (type: string, x: number, y: number) => ({ id: type, type, x, y, rotation: 0, settings: {} })
+    const board = at('breadboard', 0, 0)
+    const f10 = placePins(findPart('breadboard')!, {}, board).find(({ id }) => id === 'f10')!
+    const holes = contactsOf([board, at('push-button', f10.x, f10.y)]).map(([, hole]) => hole.pin)
+    expect(holes.sort()).toEqual(['e10', 'e12', 'f10', 'f12'])
+  })
+
+  test('a knob gives any voltage from GND to 5V, and never shorts the board', () => {
+    const turn = (turned: string) => {
+      const { volts, parts } = currentsOf(build({ uno, pot: ['potentiometer', { turned }] }, ['uno.GND-P1 pot.1', 'uno.5V pot.3', 'uno.A0 pot.2']))
+      expect(Math.abs(parts.uno)).toBeLessThan(0.5)
+      return (volts.uno.A0 - volts.uno['GND-P1']) / (volts.uno['5V'] - volts.uno['GND-P1'])
+    }
+    expect(Math.floor(turn('0') * 1024)).toBe(0)
+    expect(turn('50')).toBeCloseTo(0.5, 3)
+    expect(Math.floor(turn('100') * 1024)).toBe(1023)
+  })
+})

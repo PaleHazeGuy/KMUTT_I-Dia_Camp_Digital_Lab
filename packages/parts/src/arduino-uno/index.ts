@@ -24,7 +24,7 @@ export const arduinoUno: PartDefinition = {
   wireColors: { '5V': 'red', '3V3': 'red', 'GND-P1': 'black', 'GND-P2': 'black', 'GND-D': 'black' },
   // Pins are 11 SVG units apart
   scale: 16 / 11,
-  board: { ground: 'GND-P1' },
+  board: { ground: 'GND-P1', power: '5V' },
   electrics: (_, pins) => [
     { kind: 'battery', plus: '5V', minus: 'GND-P1', volts: 5, ohms: 0.5 },
     { kind: 'battery', plus: '3V3', minus: 'GND-P1', volts: 3.3, ohms: 0.5 },

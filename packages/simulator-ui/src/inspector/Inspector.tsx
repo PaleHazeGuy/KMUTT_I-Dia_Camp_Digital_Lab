@@ -4,12 +4,15 @@ import { Button } from '../components/Button'
 import { Icon } from '../components/Icon'
 import { Panel } from '../components/Panel'
 import { SegmentedControl } from '../components/SegmentedControl'
+import { Slider } from '../components/Slider'
 import { useLanguage, useText } from '../i18n'
 import styles from './Inspector.module.css'
 
 interface Props {
   part: CircuitPart
-  onChange: (key: string, value: string) => void
+  onChange: (id: string, settings: CircuitPart['settings']) => void
+  /** While a slider moves. */
+  onTouch: (id: string, settings: CircuitPart['settings'] | null) => void
   onRotate: () => void
   onFlip: () => void
   onDelete: () => void
@@ -17,7 +20,7 @@ interface Props {
   onShowCode?: () => void
 }
 
-export function Inspector({ part, onChange, onRotate, onFlip, onDelete, onShowCode }: Props) {
+export function Inspector({ part, onChange, onTouch, onRotate, onFlip, onDelete, onShowCode }: Props) {
   const text = useText()
   const language = useLanguage()
   const definition = findPart(part.type)
@@ -25,7 +28,18 @@ export function Inspector({ part, onChange, onRotate, onFlip, onDelete, onShowCo
   const { name, settings } = definition.text[language]
   return (
     <Panel title={name}>
-      {definition.settings?.map((setting) => (
+      {definition.settings?.map((setting) => setting.slider ? (
+        <Slider
+          key={setting.key}
+          label={settings?.[setting.key].label ?? setting.key}
+          value={Number(part.settings[setting.key])}
+          onSlide={(value) => onTouch(part.id, { [setting.key]: String(value) })}
+          onDone={(value) => {
+            onChange(part.id, { [setting.key]: String(value) })
+            onTouch(part.id, null)
+          }}
+        />
+      ) : (
         <SegmentedControl
           key={setting.key}
           label={settings?.[setting.key].label ?? setting.key}
@@ -34,7 +48,7 @@ export function Inspector({ part, onChange, onRotate, onFlip, onDelete, onShowCo
             value,
             label: settings?.[setting.key].options[value] ?? value,
           }))}
-          onChange={(value) => onChange(setting.key, value)}
+          onChange={(value) => onChange(part.id, { [setting.key]: value })}
         />
       ))}
       {definition.board && onShowCode && (

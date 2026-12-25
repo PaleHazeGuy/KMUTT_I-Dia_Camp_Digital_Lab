@@ -1,0 +1,27 @@
+.head {
+  display: flex;
+  justify-content: space-between;
+  margin: 0 4px 6px;
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
+.head output {
+  color: var(--text);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.slider {
+  display: block;
+  width: calc(100% - 8px);
+  height: 28px;
+  margin: 0 4px;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+.slider:focus-visible {
+  border-radius: 6px;
+  outline: 3px solid var(--accent);
+}

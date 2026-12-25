@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="92" height="125" viewBox="0 0 92 125" role="img" aria-label="10 kilo-ohm potentiometer" data-component="potentiometer">
+  <defs>
+    <linearGradient id="pot-pcb" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#439783" />
+      <stop offset="0.5" stop-color="#388875" />
+      <stop offset="1" stop-color="#2f7869" />
+    </linearGradient>
+    <linearGradient id="pot-metal" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#a6b0b1" />
+      <stop offset="0.3" stop-color="#e0e5e2" />
+      <stop offset="0.58" stop-color="#c9d1d0" />
+      <stop offset="1" stop-color="#a0acac" />
+    </linearGradient>
+    <linearGradient id="pot-knob" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#4b5c64" />
+      <stop offset="0.4" stop-color="#52636c" />
+      <stop offset="1" stop-color="#3e4e57" />
+    </linearGradient>
+  </defs>
+  <rect x="8" y="19" width="76" height="83" rx="2" fill="url(#pot-pcb)" stroke="#174834" stroke-width="1" />
+  <circle cx="15" cy="27" r="3.7" fill="#cedbd2" />
+  <circle cx="15" cy="27" r="2.2" fill="#243b39" />
+  <circle cx="77" cy="27" r="3.7" fill="#cedbd2" />
+  <circle cx="77" cy="27" r="2.2" fill="#243b39" />
+  <circle cx="15" cy="94" r="3.7" fill="#cedbd2" />
+  <circle cx="15" cy="94" r="2.2" fill="#243b39" />
+  <circle cx="77" cy="94" r="3.7" fill="#cedbd2" />
+  <circle cx="77" cy="94" r="2.2" fill="#243b39" />
+  <path d="M30 97V117" fill="none" stroke="#a5a9a4" stroke-width="4.5" stroke-linecap="round" />
+  <rect x="25" y="91" width="10" height="12" rx="1" fill="#282f2e" />
+  <path d="M46 97V117" fill="none" stroke="#a5a9a4" stroke-width="4.5" stroke-linecap="round" />
+  <rect x="41" y="91" width="10" height="12" rx="1" fill="#282f2e" />
+  <path d="M62 97V117" fill="none" stroke="#a5a9a4" stroke-width="4.5" stroke-linecap="round" />
+  <rect x="57" y="91" width="10" height="12" rx="1" fill="#282f2e" />
+  <circle cx="46" cy="51" r="31.5" fill="url(#pot-metal)" stroke="#879b9c" stroke-width="0.85" />
+  <g data-touch>
+    <circle cx="46" cy="51" r="28.2" fill="#354b53" stroke="#75898e" stroke-width="0.8" />
+    <circle cx="46" cy="51" r="25.5" fill="url(#pot-knob)" stroke="#2e424b" stroke-width="1.8" data-role="knob-face" />
+    <path d="M46 34V48" fill="none" stroke="#f5f6ee" stroke-width="3.6" stroke-linecap="round" transform="rotate(0 46 51)" />
+  </g>
+  <text x="46" y="88" fill="#f2f5ec" font-size="8.6" font-weight="600" text-anchor="middle" data-role="resistance-label">B10K</text>
+  <circle cx="30" cy="117" r="2.5" fill="#a8afb0" stroke="#494f51" stroke-width="0.6" id="terminal-1" data-terminal="1" />
+  <circle cx="46" cy="117" r="2.5" fill="#a8afb0" stroke="#494f51" stroke-width="0.6" id="terminal-2" data-terminal="2" />
+  <circle cx="62" cy="117" r="2.5" fill="#a8afb0" stroke="#494f51" stroke-width="0.6" id="terminal-3" data-terminal="3" />
+</svg>

@@ -22,7 +22,7 @@ export function useBoards(circuit: Circuit, sketches: Sketches, running: boolean
   const volts = useRef<Currents['volts']>({})
   const boards = circuit.parts.flatMap((part) => {
     const board = findPart(part.type)?.board
-    return board && !burnt.includes(part.id) ? [{ id: part.id, ground: board.ground, code: sketches.checked(part) }] : []
+    return board && !burnt.includes(part.id) ? [{ id: part.id, ...board, code: sketches.checked(part) }] : []
   })
   const latest = useRef(boards)
   useEffect(() => {
@@ -37,9 +37,15 @@ export function useBoards(circuit: Circuit, sketches: Sketches, running: boolean
     let looked = 0
     let shown = ''
 
-    const start = (id: string, ground: string, code: string) => {
+    const start = ({ id, ground, power, code }: (typeof boards)[number]) => {
       const { program } = compile(code)
-      const board = new Board((pin) => (volts.current[id]?.[pin] ?? 0) - (volts.current[id]?.[ground] ?? 0))
+      const board = new Board((pin) => {
+        const at = volts.current[id]
+        if (!at) return 0
+        // Like on the chip, everything is compared with the voltage of the board itself
+        const full = at[power] - at[ground]
+        return full > 0 ? ((at[pin] - at[ground]) / full) * 5 : 0
+      })
       machines.set(id, { code, machine: program && new Machine(program, board), printed: '' })
     }
 
@@ -62,9 +68,10 @@ export function useBoards(circuit: Circuit, sketches: Sketches, running: boolean
     let frame = requestAnimationFrame(function tick(now) {
       const elapsed = Math.min(LONGEST_FRAME, Math.max(0, now - last))
       last = now
-      for (const { id, ground, code } of latest.current) {
+      for (const board of latest.current) {
+        const { id, code } = board
         // New code starts from the beginning, like after an upload
-        if (machines.get(id)?.code !== code) start(id, ground, code)
+        if (machines.get(id)?.code !== code) start(board)
         machines.get(id)!.machine?.run(elapsed * 1000)
       }
       for (const id of machines.keys()) if (!latest.current.some((board) => board.id === id)) machines.delete(id)

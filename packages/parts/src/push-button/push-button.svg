@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="80" height="100" viewBox="0 0 80 100" role="img" aria-label="Four-pin push button" data-component="push-button">
+  <style>
+    [data-component="push-button"][data-pressed="true"] [data-role="cap"] { transform: translate(40px, 49px) scale(0.86) translate(-40px, -49px); filter: brightness(0.82); }
+  </style>
+  <defs>
+    <linearGradient id="pb-metal" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#aab7bb" />
+      <stop offset="0.25" stop-color="#e9efef" />
+      <stop offset="0.68" stop-color="#c9d5d7" />
+      <stop offset="1" stop-color="#b2c0c4" />
+    </linearGradient>
+    <linearGradient id="pb-plastic" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#52636b" />
+      <stop offset="0.45" stop-color="#46565e" />
+      <stop offset="1" stop-color="#3a4b54" />
+    </linearGradient>
+  </defs>
+  <path d="M16 14V25" fill="none" stroke="#989fa0" stroke-width="6" stroke-linecap="round" />
+  <path d="M16 75V86" fill="none" stroke="#989fa0" stroke-width="6" stroke-linecap="round" />
+  <path d="M64 14V25" fill="none" stroke="#989fa0" stroke-width="6" stroke-linecap="round" />
+  <path d="M64 75V86" fill="none" stroke="#989fa0" stroke-width="6" stroke-linecap="round" />
+  <rect x="9" y="22" width="62" height="56" rx="4" fill="#9daeb4" stroke="#76888f" stroke-width="1" />
+  <rect x="10" y="22" width="60" height="53" rx="3" fill="url(#pb-metal)" stroke="#a3b2b8" stroke-width="0.7" />
+  <rect x="13" y="25" width="54" height="47" rx="2" fill="none" stroke="#f8faf8" stroke-width="0.75" />
+  <circle cx="18" cy="30" r="4.4" fill="#809398" stroke="#667c81" stroke-width="0.5" />
+  <circle cx="18" cy="67" r="4.4" fill="#809398" stroke="#667c81" stroke-width="0.5" />
+  <circle cx="62" cy="30" r="4.4" fill="#809398" stroke="#667c81" stroke-width="0.5" />
+  <circle cx="62" cy="67" r="4.4" fill="#809398" stroke="#667c81" stroke-width="0.5" />
+  <g data-touch>
+    <circle cx="40" cy="51" r="19" fill="#a3b1b4" />
+    <g data-role="cap">
+      <circle cx="40" cy="49" r="17" fill="#34474f" stroke="#536970" stroke-width="1" />
+      <circle cx="40" cy="48" r="15.5" fill="url(#pb-plastic)" />
+      <path d="M29 41Q40 31 51 41" fill="none" stroke="#8b9da4" stroke-width="0.8" opacity=".7" />
+    </g>
+  </g>
+  <circle cx="16" cy="14" r="3" fill="#a7aeaf" stroke="#494f51" stroke-width="0.6" id="terminal-A1" data-terminal="A1" />
+  <circle cx="16" cy="86" r="3" fill="#a7aeaf" stroke="#494f51" stroke-width="0.6" id="terminal-A2" data-terminal="A2" />
+  <circle cx="64" cy="14" r="3" fill="#a7aeaf" stroke="#494f51" stroke-width="0.6" id="terminal-B1" data-terminal="B1" />
+  <circle cx="64" cy="86" r="3" fill="#a7aeaf" stroke="#494f51" stroke-width="0.6" id="terminal-B2" data-terminal="B2" />
+</svg>
