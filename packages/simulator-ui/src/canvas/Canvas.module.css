@@ -25,6 +25,11 @@
   stroke-width: 5;
 }
 
+/* Light reaches past the edge of the drawing */
+.drawing {
+  overflow: visible;
+}
+
 .outline {
   fill: transparent;
   stroke: transparent;

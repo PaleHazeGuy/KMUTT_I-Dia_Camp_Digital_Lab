@@ -17,7 +17,7 @@ interface Props {
   onAdd: (type: string) => void
   /** Called while a part is dragged out of the list. */
   onDrag: (spawn: Spawn) => void
-  onDrop: () => void
+  onDrop: (spawn: Spawn) => void
   onCancel: () => void
 }
 
@@ -45,9 +45,12 @@ export function Palette({ onAdd, onDrag, onDrop, onCancel }: Props) {
             if (distance > DRAG_DISTANCE) dragging.current = true
             if (dragging.current) onDrag({ type: part.type, clientX, clientY })
           }}
-          onPointerUp={() => {
+          onPointerUp={({ clientX, clientY, currentTarget }) => {
             pressed.current = null
-            if (dragging.current) onDrop()
+            if (!dragging.current) return
+            // The dropped part is selected now, not this button
+            currentTarget.blur()
+            onDrop({ type: part.type, clientX, clientY })
           }}
           onPointerCancel={() => {
             pressed.current = null

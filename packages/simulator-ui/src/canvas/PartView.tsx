@@ -8,6 +8,8 @@ import { PartDrawing } from './PartDrawing'
 interface Props {
   part: CircuitPart
   definition: PartDefinition
+  /** Amps going through the part. */
+  current: number
   selected: boolean
   /** Show the pins and let the keyboard reach them. */
   showPins: boolean
@@ -19,7 +21,7 @@ interface Props {
   onFocusPin: (pin: string | null) => void
 }
 
-export function PartView({ part, definition, selected, showPins, activePin, ...on }: Props) {
+export function PartView({ part, definition, current, selected, showPins, activePin, ...on }: Props) {
   const text = definition.text[useLanguage()]
   const { box, pins } = layoutOf(definition, part.settings)
   return (
@@ -34,7 +36,13 @@ export function PartView({ part, definition, selected, showPins, activePin, ...o
       onFocus={on.onFocus}
     >
       <rect className={styles.outline} {...box} rx={6} />
-      <PartDrawing definition={definition} settings={part.settings} {...box} />
+      <PartDrawing
+        className={styles.drawing}
+        definition={definition}
+        settings={part.settings}
+        style={definition.live?.(current)}
+        {...box}
+      />
       {pins.map((pin) => (
         <circle
           key={pin.id}

@@ -4,6 +4,7 @@ import {
   wireAt,
   type Circuit,
   type CircuitPart,
+  type Currents,
   type PinRef,
   type Wire,
   type WireColor,
@@ -22,6 +23,7 @@ import type { Viewport } from './useViewport'
 
 interface Props {
   circuit: Circuit
+  currents: Currents
   selectedId: string | null
   selectedPiece: WirePiece | null
   viewport: Viewport
@@ -47,7 +49,7 @@ const DRAG_DISTANCE = 5
 
 const snapCorner = ({ x, y }: Point): Point => ({ x: snap(x * 2) / 2, y: snap(y * 2) / 2 })
 
-export function Canvas({ circuit, selectedId, selectedPiece, viewport, wiring, wireColor, ...on }: Props) {
+export function Canvas({ circuit, currents, selectedId, selectedPiece, viewport, wiring, wireColor, ...on }: Props) {
   const text = useText()
   const { ref, view, toWorld, pan, zoomBy } = viewport
   const { draft } = wiring
@@ -257,6 +259,7 @@ export function Canvas({ circuit, selectedId, selectedPiece, viewport, wiring, w
               key={part.id}
               part={part}
               definition={definition}
+              current={currents[part.id] ?? 0}
               selected={part.id === selectedId}
               showPins={part.id === selectedId || !!draft}
               activePin={[target?.ref, hovered].find((pin) => pin?.partId === part.id)?.pin ?? null}

@@ -11,5 +11,8 @@ export const battery: PartDefinition = {
   wireColors: { positive: 'red', negative: 'black' },
   scale: 416 / 222,
   settings: [{ key: 'cells', options: ['1', '2'], default: '2' }],
+  electrics: ({ cells }) => [
+    { kind: 'battery', plus: 'positive', minus: 'negative', volts: 1.5 * Number(cells), ohms: 0.15 * Number(cells) },
+  ],
   svg: ({ cells }) => (cells === '1' ? oneCell : twoCells),
 }

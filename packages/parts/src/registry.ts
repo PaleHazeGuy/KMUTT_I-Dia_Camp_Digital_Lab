@@ -10,3 +10,6 @@ export const findPart = (type: string) => PARTS.find((part) => part.type === typ
 
 export const defaultSettings = (definition: PartDefinition): Settings =>
   Object.fromEntries((definition.settings ?? []).map((setting) => [setting.key, setting.default]))
+
+export const electricsOf = (part: { type: string; settings: Settings }) =>
+  findPart(part.type)?.electrics(part.settings) ?? []

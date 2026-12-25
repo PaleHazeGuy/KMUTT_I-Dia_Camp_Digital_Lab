@@ -1,5 +1,5 @@
 import type { Language } from '@digital-lab/shared'
-import type { WireColor } from '@digital-lab/simulator'
+import type { Element, WireColor } from '@digital-lab/simulator'
 
 export type Settings = Record<string, string>
 
@@ -30,6 +30,10 @@ export interface PartDefinition {
   scale: number
   svg: (settings: Settings) => string
   settings?: Setting[]
+  /** How the part behaves in a circuit. */
+  electrics: (settings: Settings) => Element[]
+  /** CSS variables for the SVG, from the amps going through the part. */
+  live?: (current: number) => Record<`--${string}`, string>
   /** Attributes for the <svg> tag, so the drawing can react to settings. */
   attributes?: (settings: Settings) => Record<string, string>
 }

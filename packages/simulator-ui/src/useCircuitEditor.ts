@@ -1,4 +1,4 @@
-import { boundsOf, centerOf, defaultSettings, findPart, placeAround, rotateInPlace, type Point } from '@digital-lab/parts'
+import { boundsOf, centerOf, defaultSettings, electricsOf, findPart, placeAround, rotateInPlace, type Point } from '@digital-lab/parts'
 import {
   addPart,
   addWire,
@@ -8,25 +8,35 @@ import {
   redo,
   removePart,
   removeWire,
+  solve,
   startHistory,
   undo,
   updatePart,
   updateWire,
   wireAt,
-  type Circuit,
-  type PinRef,
   withoutSegment,
+  type Circuit,
+  type CircuitPart,
+  type PinRef,
   type Wire,
   type WireColor,
 } from '@digital-lab/simulator'
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { pinsOf, wireStart } from './wires/plugs'
 import type { WirePiece } from './wires/WireView'
+
+export function createPart(type: string, middle: Point): CircuitPart | null {
+  const definition = findPart(type)
+  if (!definition) return null
+  const settings = defaultSettings(definition)
+  return { id: crypto.randomUUID(), type, rotation: 0, settings, ...placeAround(definition, settings, middle) }
+}
 
 export function useCircuitEditor() {
   const [history, setHistory] = useState(() => startHistory(emptyCircuit))
   const [selection, setSelection] = useState<{ id: string | null; piece: WirePiece | null }>({ id: null, piece: null })
   const circuit = history.present
+  const currents = useMemo(() => solve(circuit, electricsOf), [circuit])
   const selected = circuit.parts.find((part) => part.id === selection.id) ?? null
   const selectedWire = circuit.wires.find((wire) => wire.id === selection.id) ?? null
   // Undo can bring back a wire with fewer bends than when it was selected
@@ -47,6 +57,7 @@ export function useCircuitEditor() {
 
   return {
     circuit,
+    currents,
     selected,
     selectedWire,
     selectedPiece,
@@ -73,18 +84,14 @@ export function useCircuitEditor() {
       }
     },
 
-    add(type: string, middle: Point) {
-      const definition = findPart(type)
-      if (!definition) return
-      const settings = defaultSettings(definition)
-      let { x, y } = placeAround(definition, settings, middle)
-      while (circuit.parts.some((part) => part.x === x && part.y === y)) {
+    add(part: CircuitPart) {
+      let { x, y } = part
+      while (circuit.parts.some((other) => other.x === x && other.y === y)) {
         x += 32
         y += 32
       }
-      const id = crypto.randomUUID()
-      change((old) => addPart(old, { id, type, x, y, rotation: 0, settings }))
-      select(id)
+      change((old) => addPart(old, { ...part, x, y }))
+      select(part.id)
     },
 
     move(id: string, to: Point) {

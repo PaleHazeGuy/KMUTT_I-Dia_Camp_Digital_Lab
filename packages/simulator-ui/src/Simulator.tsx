@@ -1,4 +1,5 @@
 import { GRID } from '@digital-lab/parts'
+import type { CircuitPart } from '@digital-lab/simulator'
 import { useEffect, useState } from 'react'
 import { Canvas } from './canvas/Canvas'
 import { useViewport } from './canvas/useViewport'
@@ -11,7 +12,7 @@ import styles from './Simulator.module.css'
 import './theme/theme.css'
 import { useTheme } from './theme/useTheme'
 import { Toolbar } from './toolbar/Toolbar'
-import { useCircuitEditor } from './useCircuitEditor'
+import { createPart, useCircuitEditor } from './useCircuitEditor'
 import { useWiring } from './wires/useWiring'
 import { WiringHint } from './wires/WiringHint'
 
@@ -28,15 +29,29 @@ export function Simulator() {
   const wiring = useWiring(editor)
   const viewport = useViewport()
   const { theme, toggleTheme } = useTheme()
-  const [spawn, setSpawn] = useState<Spawn | null>(null)
+  const [spawned, setSpawned] = useState<CircuitPart | null>(null)
 
-  const dropSpawned = () => {
-    if (!spawn) return
-    // Letting go over a panel puts the part back
-    const under = document.elementFromPoint(spawn.clientX, spawn.clientY)
-    if (viewport.ref.current?.contains(under)) editor.add(spawn.type, viewport.toWorld(spawn.clientX, spawn.clientY))
-    setSpawn(null)
+  const dragSpawned = ({ type, clientX, clientY }: Spawn) => {
+    const part = createPart(type, viewport.toWorld(clientX, clientY))
+    if (!spawned) {
+      editor.select(null)
+      wiring.cancel()
+    }
+    setSpawned(part && spawned ? { ...part, id: spawned.id } : part)
   }
+
+  const dropSpawned = ({ clientX, clientY }: Spawn) => {
+    // Letting go over a panel puts the part back
+    if (spawned && viewport.ref.current?.contains(document.elementFromPoint(clientX, clientY))) editor.add(spawned)
+    setSpawned(null)
+  }
+
+  const addFromList = (type: string) => {
+    const part = createPart(type, viewport.worldCenter())
+    if (part) editor.add(part)
+  }
+
+  const inspected = spawned ?? editor.selected
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -68,6 +83,7 @@ export function Simulator() {
     <div className={styles.layout}>
       <Canvas
         circuit={editor.circuit}
+        currents={editor.currents}
         selectedId={(editor.selected ?? editor.selectedWire)?.id ?? null}
         selectedPiece={editor.selectedPiece}
         viewport={viewport}
@@ -77,7 +93,7 @@ export function Simulator() {
         onMove={editor.move}
         onBend={(id, corners) => editor.changeWire(id, { corners })}
       />
-      {!editor.circuit.parts.length && (
+      {!editor.circuit.parts.length && !spawned && (
         <div className={styles.empty}>
           <h2>{text.emptyTitle}</h2>
           <p>{text.emptyHint}</p>
@@ -98,16 +114,16 @@ export function Simulator() {
       </div>
       <aside className={styles.palette}>
         <Palette
-          onAdd={(type) => editor.add(type, viewport.worldCenter())}
-          onDrag={setSpawn}
+          onAdd={addFromList}
+          onDrag={dragSpawned}
           onDrop={dropSpawned}
-          onCancel={() => setSpawn(null)}
+          onCancel={() => setSpawned(null)}
         />
       </aside>
-      {editor.selected && (
+      {inspected && (
         <aside className={styles.inspector}>
           <Inspector
-            part={editor.selected}
+            part={inspected}
             onChange={editor.changeSetting}
             onRotate={editor.rotateSelected}
             onDelete={editor.removeSelected}
@@ -130,7 +146,7 @@ export function Simulator() {
           <WiringHint pinTaken={wiring.draft.pinTaken} onCancel={wiring.cancel} />
         </div>
       )}
-      {spawn && <SpawnedPart spawn={spawn} viewport={viewport} />}
+      {spawned && <SpawnedPart part={spawned} view={viewport.view} />}
     </div>
   )
 }
