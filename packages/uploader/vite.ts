@@ -5,6 +5,12 @@ import { gzipSync } from 'node:zlib'
 import type { Plugin } from 'vite'
 
 const NAME = 'toolchain.bin'
+const LICENSES = 'licenses.txt'
+
+const licenses = () =>
+  ['notice', 'gpl-3.0', 'lgpl-2.1', 'avr-libc']
+    .map((name) => readFileSync(new URL(`./licenses/${name}.txt`, import.meta.url), 'utf8'))
+    .join(`\n${'='.repeat(80)}\n\n`)
 
 /** The compiler is made for many chips. This takes only what an Uno needs, as one small file. */
 function pack() {
@@ -41,13 +47,19 @@ export function arduinoCompiler(): Plugin {
     name: 'arduino-compiler',
     configureServer(server) {
       server.middlewares.use((request, response, next) => {
-        if (request.url?.split('?')[0] !== `/${NAME}`) return next()
+        const path = request.url?.split('?')[0]
+        if (path === `/${LICENSES}`) {
+          response.setHeader('Content-Type', 'text/plain; charset=utf-8')
+          return response.end(licenses())
+        }
+        if (path !== `/${NAME}`) return next()
         response.setHeader('Content-Type', 'application/octet-stream')
         response.end((packed ??= pack()))
       })
     },
     generateBundle() {
       this.emitFile({ type: 'asset', fileName: NAME, source: (packed ??= pack()) })
+      this.emitFile({ type: 'asset', fileName: LICENSES, source: licenses() })
     },
   }
 }

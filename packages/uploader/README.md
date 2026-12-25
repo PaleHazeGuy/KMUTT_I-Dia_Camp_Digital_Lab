@@ -20,4 +20,6 @@ An app with an Upload button needs `arduinoCompiler()` from `@digital-lab/upload
 
 ## Licenses
 
-The compiler comes from the npm package [`@horang-corp/avr-gcc-wasm`](https://www.npmjs.com/package/@horang-corp/avr-gcc-wasm) and is not in this repo. GCC and binutils are GPL v3, the Arduino core and Servo are LGPL 2.1, and avr-libc has a BSD-style license. Whoever hosts the app also hosts these files, so their license terms apply there.
+The compiler comes from the npm package [`@horang-corp/avr-gcc-wasm`](https://www.npmjs.com/package/@horang-corp/avr-gcc-wasm) and is not in this repo. GCC and binutils are GPL v3, the Arduino core and Servo are LGPL 2.1, and avr-libc has a BSD-style license. Whoever hosts the app also hosts these files, so their license terms apply there. `licenses/` has the texts and the links to the source code, the Vite plugin puts them online as `licenses.txt`, and the ? card in the Code panel links to it. When you update the package, check the versions in `licenses/notice.txt`.
+
+The package does not publish the changes and build scripts it used for GCC and binutils ([asked here](https://github.com/horang-corp/avr-gcc-wasm/issues/2)), so the links go to the original sources.

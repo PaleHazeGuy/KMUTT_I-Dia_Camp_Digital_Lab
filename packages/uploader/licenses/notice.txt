@@ -1,0 +1,23 @@
+DIGITAL LAB: OPEN-SOURCE LICENSES
+
+The Upload button uses the real Arduino compiler. It is made by other people and comes
+with this site as "toolchain.bin", which is a packed copy of files from the npm package
+@horang-corp/avr-gcc-wasm 0.2.0. This project did not change them.
+
+  https://www.npmjs.com/package/@horang-corp/avr-gcc-wasm
+  https://github.com/horang-corp/avr-gcc-wasm
+
+What is inside, its license, and where its source code is:
+
+  GCC 7.3.0 (cc1plus)                GNU GPL v3 or later
+    https://ftp.gnu.org/gnu/gcc/gcc-7.3.0/
+  GNU binutils 2.42 (as, ld, objcopy) GNU GPL v3 or later
+    https://ftp.gnu.org/gnu/binutils/binutils-2.42.tar.xz
+  Arduino AVR core                   GNU LGPL v2.1 or later
+    https://github.com/arduino/ArduinoCore-avr
+  Arduino Servo library              GNU LGPL v2.1 or later
+    https://github.com/arduino-libraries/Servo
+  avr-libc                           BSD-style
+    https://github.com/avrdudes/avr-libc
+
+These programs come without any warranty. The full license texts are below.
