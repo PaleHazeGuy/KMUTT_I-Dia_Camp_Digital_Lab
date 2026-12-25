@@ -9,17 +9,30 @@ export type Element =
   /** Blocks until it gets `volts`, then only `ohms` holds the current back. */
   | { kind: 'led'; anode: string; cathode: string; volts: number; ohms: number }
 
-/** Amps through each part that has a current, by part id. */
-export type Currents = Record<string, number>
+/** In amps, by id. */
+export interface Currents {
+  parts: Record<string, number>
+  /** Positive when the current goes from the `from` end to the `to` end. */
+  wires: Record<string, number>
+}
 
 interface Branch {
   partId: string
   kind: 'battery' | 'led'
+  plusPin: string
+  minusPin: string
   plus: number
   minus: number
   volts: number
   ohms: number
   on: boolean
+}
+
+/** A wire, or two pins joined inside a part. */
+interface Metal {
+  wireId?: string
+  a: string
+  b: string
 }
 
 /** Resistance of an LED that is off. Not infinite, so every point still has a voltage. */
@@ -31,9 +44,12 @@ export function solve(circuit: Circuit, elementsOf: (part: CircuitPart) => Eleme
   const key = ({ partId, pin }: PinRef) => `${partId} ${pin}`
   const elements = circuit.parts.flatMap((part) => elementsOf(part).map((element) => ({ partId: part.id, element })))
 
-  for (const { from, to } of circuit.wires) if (isPlugged(from) && isPlugged(to)) joined.merge(key(from), key(to))
+  const metal: Metal[] = []
+  for (const { id, from, to } of circuit.wires)
+    if (isPlugged(from) && isPlugged(to)) metal.push({ wireId: id, a: key(from), b: key(to) })
   for (const { partId, element } of elements)
-    if (element.kind === 'join') joined.merge(key({ partId, pin: element.a }), key({ partId, pin: element.b }))
+    if (element.kind === 'join') metal.push({ a: key({ partId, pin: element.a }), b: key({ partId, pin: element.b }) })
+  for (const { a, b } of metal) joined.merge(a, b)
 
   // Everything joined by metal is one node with one voltage
   const nodes = new Map<string, number>()
@@ -49,6 +65,8 @@ export function solve(circuit: Circuit, elementsOf: (part: CircuitPart) => Eleme
     branches.push({
       partId,
       kind: element.kind,
+      plusPin: key({ partId, pin: plus }),
+      minusPin: key({ partId, pin: minus }),
       plus: nodeOf(partId, plus),
       minus: nodeOf(partId, minus),
       volts: element.volts,
@@ -69,11 +87,18 @@ export function solve(circuit: Circuit, elementsOf: (part: CircuitPart) => Eleme
     voltages = nodeVoltages(branches, nodes.size)
   }
 
-  const currents: Currents = {}
-  for (const { partId, kind, plus, minus, volts, ohms, on } of branches) {
+  const currents: Currents = { parts: {}, wires: {} }
+  const entering = new Map<string, number>()
+  for (const { partId, kind, plusPin, minusPin, plus, minus, volts, ohms, on } of branches) {
     const across = voltages[plus] - voltages[minus]
-    currents[partId] = !on ? 0 : (kind === 'battery' ? volts - across : across - volts) / ohms
+    const amps = !on ? 0 : (kind === 'battery' ? volts - across : across - volts) / ohms
+    currents.parts[partId] = amps
+    // A battery pushes current out of its plus pin, an LED takes it in there
+    const out = kind === 'battery' ? amps : -amps
+    entering.set(plusPin, (entering.get(plusPin) ?? 0) + out)
+    entering.set(minusPin, (entering.get(minusPin) ?? 0) - out)
   }
+  currents.wires = wireCurrents(metal, entering)
   return currents
 }
 
@@ -92,13 +117,35 @@ function nodeVoltages(branches: Branch[], count: number): number[] {
     rows[plus][count] += source
     rows[minus][count] -= source
   }
-  // Voltage is relative, so one node of each separate circuit counts as 0 V
-  for (let node = 0; node < count; node++) {
-    if (islands.find(String(node)) !== String(node)) continue
-    rows[node].fill(0)
-    rows[node][node] = 1
+  return eliminate(grounded(rows, islands))
+}
+
+/** Splits the current over the wires, as if they all had the same small resistance. */
+function wireCurrents(metal: Metal[], entering: Map<string, number>): Record<string, number> {
+  const pins = new Map<string, number>()
+  for (const pin of metal.flatMap(({ a, b }) => [a, b])) if (!pins.has(pin)) pins.set(pin, pins.size)
+  const rows = Array.from({ length: pins.size }, () => new Array<number>(pins.size + 1).fill(0))
+  for (const [pin, index] of pins) rows[index][pins.size] = entering.get(pin) ?? 0
+  const islands = new Groups()
+  for (const { a, b } of metal) {
+    const [from, to] = [pins.get(a)!, pins.get(b)!]
+    islands.merge(String(from), String(to))
+    rows[from][from] += 1
+    rows[to][to] += 1
+    rows[from][to] -= 1
+    rows[to][from] -= 1
   }
-  return eliminate(rows)
+  const voltages = eliminate(grounded(rows, islands))
+  return Object.fromEntries(
+    metal.flatMap(({ wireId, a, b }) => (wireId ? [[wireId, voltages[pins.get(a)!] - voltages[pins.get(b)!]]] : [])),
+  )
+}
+
+/** Voltage is relative, so one node of each separate circuit counts as 0 V. */
+function grounded(rows: number[][], islands: Groups) {
+  return rows.map((row, node) =>
+    islands.find(String(node)) === String(node) ? row.map((_, column) => (column === node ? 1 : 0)) : row,
+  )
 }
 
 /** Gaussian elimination. Each row ends with its right-hand side. */

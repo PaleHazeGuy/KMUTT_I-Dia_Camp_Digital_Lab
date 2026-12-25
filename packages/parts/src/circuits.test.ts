@@ -3,7 +3,7 @@ import { expect, test } from 'vitest'
 import { electricsOf } from '.'
 
 /** Parts as `id: [type, settings]`, wires as `'battery.positive led.anode'`. */
-function currents(parts: Record<string, [string, Record<string, string>?]>, wires: string[]) {
+function run(parts: Record<string, [string, Record<string, string>?]>, wires: string[]) {
   const pinRef = (text: string) => {
     const [partId, pin] = text.split('.')
     return { partId, pin }
@@ -17,6 +17,8 @@ function currents(parts: Record<string, [string, Record<string, string>?]>, wire
   }
   return solve(circuit, electricsOf)
 }
+
+const currents = (...circuit: Parameters<typeof run>) => run(...circuit).parts
 
 const twoCells: [string, Record<string, string>] = ['battery', { cells: '2' }]
 
@@ -73,4 +75,24 @@ test('separate circuits do not affect each other', () => {
   ])
   expect(a).toBeGreaterThan(0)
   expect(b).toBe(0)
+})
+
+test('the same current goes through every wire in a loop, from + to −', () => {
+  const { parts, wires } = run({ battery: twoCells, switch: ['slide-switch', { position: 'left' }], led: ['led'] }, [
+    'battery.positive switch.COM',
+    'led.anode switch.L',
+    'led.cathode battery.negative',
+  ])
+  expect(wires[0]).toBeCloseTo(parts.led)
+  expect(wires[1]).toBeCloseTo(-parts.led)
+  expect(wires[2]).toBeCloseTo(parts.led)
+})
+
+test('no current in wires that lead nowhere', () => {
+  const { wires } = run({ battery: twoCells, led: ['led'] }, ['battery.positive led.anode'])
+  expect(wires[0]).toBeCloseTo(0)
+})
+
+test('a wire from + to − carries a huge current', () => {
+  expect(run({ battery: twoCells }, ['battery.positive battery.negative']).wires[0]).toBeCloseTo(10)
 })

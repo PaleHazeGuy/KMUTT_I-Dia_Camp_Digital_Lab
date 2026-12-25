@@ -96,7 +96,7 @@ export function Canvas({ circuit, running, selectedIds, selectedPiece, viewport,
     if (preview?.kind === 'move') return moveTogether(circuit, preview.ids, preview.by)
     return circuit
   }, [circuit, preview])
-  const currents: Currents = useMemo(() => (running ? solve(shown, electricsOf) : {}), [shown, running])
+  const currents: Currents = useMemo(() => (running ? solve(shown, electricsOf) : { parts: {}, wires: {} }), [shown, running])
 
   const { parts } = shown
   const pins = pinsOf(parts)
@@ -350,7 +350,7 @@ export function Canvas({ circuit, running, selectedIds, selectedPiece, viewport,
               key={part.id}
               part={part}
               definition={definition}
-              current={currents[part.id] ?? 0}
+              current={currents.parts[part.id] ?? 0}
               selected={highlighted.includes(part.id)}
               pressable={running && !!definition.press}
               showPins={part.id === onlyId || !!draft || !!pulled}
@@ -376,6 +376,7 @@ export function Canvas({ circuit, running, selectedIds, selectedPiece, viewport,
               to={to}
               corners={preview?.kind === 'wire' && preview.id === wire.id ? preview.corners : wire.corners}
               color={wire.color}
+              current={currents.wires[wire.id] ?? 0}
               selected={highlighted.includes(wire.id)}
               editable={wire.id === onlyId}
               piece={wire.id === onlyId && wire.corners.length ? selectedPiece : null}

@@ -1,0 +1,43 @@
+/* Each dash is one electron, so a whole wire of them is only three paths. They are 32 units apart. */
+.electrons {
+  pointer-events: none;
+  animation: flow linear infinite;
+}
+
+.electrons path {
+  fill: none;
+  stroke-dashoffset: inherit;
+}
+
+.electrons .rim,
+.electrons .dot {
+  stroke-linecap: round;
+  stroke-dasharray: 0 32;
+}
+
+.electrons .rim {
+  stroke: #0b3a55;
+  stroke-width: 11.5;
+}
+
+.electrons .dot {
+  stroke: #8fe3ff;
+  stroke-width: 9;
+}
+
+.electrons .minus {
+  stroke: #0b3a55;
+  stroke-width: 1.8;
+  stroke-linecap: butt;
+  stroke-dasharray: 2.5 27 2.5 0;
+}
+
+@keyframes flow {
+  from {
+    stroke-dashoffset: 0;
+  }
+
+  to {
+    stroke-dashoffset: 32;
+  }
+}

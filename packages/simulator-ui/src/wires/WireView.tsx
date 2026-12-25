@@ -2,6 +2,7 @@ import type { LooseEnd, WireColor } from '@digital-lab/simulator'
 import type { Point } from '@digital-lab/parts'
 import type { PointerEvent } from 'react'
 import { WIRE_FILL, WIRE_LIGHT, WIRE_SHADE } from './colors'
+import { Electrons } from './Electrons'
 import { Plug } from './Plug'
 import { wireExit, wireStart } from './plugs'
 import { wirePath } from './wirePath'
@@ -20,6 +21,8 @@ interface Props {
   to: LooseEnd
   corners: Point[]
   color: WireColor
+  /** Amps from one end to the other. */
+  current: number
   selected: boolean
   /** Show the handles for moving its bends. */
   editable: boolean
@@ -30,7 +33,7 @@ interface Props {
   onFocus: () => void
 }
 
-export function WireView({ id, label, from, to, corners, color, selected, editable, piece, ...on }: Props) {
+export function WireView({ id, label, from, to, corners, color, current, selected, editable, piece, ...on }: Props) {
   const points = [wireStart(from), ...corners, wireStart(to)]
   const path = wirePath([wireExit(from), ...points, wireExit(to)])
   return (
@@ -49,6 +52,7 @@ export function WireView({ id, label, from, to, corners, color, selected, editab
           <path className={styles.piece} d={wirePath(points.slice(piece.index, piece.index + 2))} data-piece />
         )}
         <WireStroke path={path} color={color} />
+        <Electrons path={path} current={current} />
       </g>
       <g className={styles.plug} onPointerDown={(event) => on.onPlugDown(event, 'from')}>
         <Plug pin={from} color={color} />
