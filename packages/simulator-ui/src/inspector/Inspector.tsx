@@ -11,12 +11,13 @@ interface Props {
   part: CircuitPart
   onChange: (key: string, value: string) => void
   onRotate: () => void
+  onFlip: () => void
   onDelete: () => void
   /** Only while the code is closed. */
   onShowCode?: () => void
 }
 
-export function Inspector({ part, onChange, onRotate, onDelete, onShowCode }: Props) {
+export function Inspector({ part, onChange, onRotate, onFlip, onDelete, onShowCode }: Props) {
   const text = useText()
   const language = useLanguage()
   const definition = findPart(part.type)
@@ -47,6 +48,12 @@ export function Inspector({ part, onChange, onRotate, onDelete, onShowCode }: Pr
           <Icon name="rotate" />
           {text.rotate}
         </Button>
+        {definition.flips && (
+          <Button title={`${text.flip} (F)`} onClick={onFlip}>
+            <Icon name="flip" />
+            {text.flip}
+          </Button>
+        )}
         <Button title={`${text.delete} (Delete)`} tone="danger" onClick={onDelete}>
           <Icon name="trash" />
           {text.delete}

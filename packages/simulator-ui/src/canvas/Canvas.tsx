@@ -46,6 +46,8 @@ interface Props {
   onMove: (ids: string[], by: Point) => void
   onMovePlug: (wireId: string, end: 'from' | 'to', to: WireEnd) => void
   onBend: (wireId: string, corners: Point[]) => void
+  /** Right-click, or the menu key. */
+  onMenu: (at: Point) => void
 }
 
 type Drag =
@@ -319,10 +321,19 @@ export function Canvas({ circuit, spawned, simulation, selectedIds, selectedPiec
     setPreview(null)
   }
 
-  const cancelWiring = (event: MouseEvent) => {
-    if (!draft) return
+  const openMenu = (event: MouseEvent) => {
     event.preventDefault()
-    wiring.cancel()
+    if (draft) {
+      wiring.cancel()
+      return
+    }
+    if (drag.current || spawned) return
+    const item = (event.target as Element).closest('[data-part], [data-wire]')
+    const id = item && (item.getAttribute('data-part') ?? item.getAttribute('data-wire'))
+    // The menu is for everything that is selected, if you click on a part of that
+    if (!id || !selectedIds.includes(id)) on.onSelect(id)
+    hover(null)
+    on.onMenu({ x: event.clientX, y: event.clientY })
   }
 
   const start = draft && findPin(pins, draft.from)
@@ -376,7 +387,7 @@ export function Canvas({ circuit, spawned, simulation, selectedIds, selectedPiec
         showPins={part.id === onlyId || !!draft || !!pulled}
         activePin={[target?.ref, hovered].find((pin) => pin?.partId === part.id)?.pin ?? null}
         onPointerDown={(event) => pressPart(event, part)}
-        onFocus={() => !draft && !drag.current && on.onSelect(part.id)}
+        onFocus={() => !draft && !drag.current && !selectedIds.includes(part.id) && on.onSelect(part.id)}
         onPress={() => on.onPress(part)}
         onChoosePin={(pin) => wiring.choosePin({ partId: part.id, pin })}
         onFocusPin={(pin) => hover(pin ? { partId: part.id, pin } : null)}
@@ -397,7 +408,7 @@ export function Canvas({ circuit, spawned, simulation, selectedIds, selectedPiec
       onPointerCancel={stop}
       onPointerLeave={() => hover(null)}
       onDoubleClick={removeCorner}
-      onContextMenu={cancelWiring}
+      onContextMenu={openMenu}
     >
       <defs>
         <pattern
@@ -439,7 +450,7 @@ export function Canvas({ circuit, spawned, simulation, selectedIds, selectedPiec
               onWireDown={(event) => pressWire(event, wire, from, to)}
               onPlugDown={(event, end) => pressPlug(event, wire, end)}
               onCornerDown={(event, index) => pressCorner(event, wire, index)}
-              onFocus={() => !draft && !drag.current && on.onSelect(wire.id)}
+              onFocus={() => !draft && !drag.current && !selectedIds.includes(wire.id) && on.onSelect(wire.id)}
             />
           )
         })}

@@ -1,4 +1,4 @@
-import { boundsOf, centerOf, contactsOf, defaultSettings, findPart, placeAround, rotateInPlace, snap, withPluggedIn, type Point } from '@digital-lab/parts'
+import { boundsOf, centerOf, contactsOf, defaultSettings, findPart, flipInPlace, placeAround, rotateInPlace, snap, withPluggedIn, type Point } from '@digital-lab/parts'
 import {
   addPart,
   addWire,
@@ -30,10 +30,10 @@ import { useMemo, useState } from 'react'
 import { pinsOf, placeEnd, wireStart } from './wires/plugs'
 import type { WirePiece } from './wires/WireView'
 
-export function createPart(type: string, middle: Point, rotation = 0): CircuitPart | null {
+export function createPart(type: string, middle: Point, rotation = 0, changed: CircuitPart['settings'] = {}): CircuitPart | null {
   const definition = findPart(type)
   if (!definition) return null
-  const settings = defaultSettings(definition)
+  const settings = { ...defaultSettings(definition), ...changed }
   return { id: crypto.randomUUID(), type, rotation, settings, ...placeAround(definition, settings, middle, rotation) }
 }
 
@@ -129,6 +129,14 @@ export function useCircuitEditor() {
       if (!definition) return
       const place = rotateInPlace(selected, centerOf(definition, selected.settings))
       change((old) => updatePart(old, selected.id, place))
+    },
+
+    /** Only for a single part that can be mirrored. */
+    flipSelected() {
+      const definition = selected && findPart(selected.type)
+      if (!selected || !definition?.flips) return
+      const flipped = flipInPlace(definition, selected)
+      change((old) => updatePart(old, selected.id, flipped))
     },
 
     changeSetting(key: string, value: string) {

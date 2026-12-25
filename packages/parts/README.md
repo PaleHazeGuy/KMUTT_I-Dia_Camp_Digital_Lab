@@ -32,6 +32,8 @@ A part that runs Arduino code has `board` with its ground pin, and a first `sket
 
 If clicking the part does something while the simulation runs, `press` returns its new settings. The slide switch uses it to flip.
 
+Set `flips: true` if it makes sense to mirror the part, so its legs trade places. Only the LED does.
+
 If a pin should give new wires a certain color, like red for +, set `wireColors`.
 
 Legs that land on the hole of another part are plugged in, so keep holes on the 16 unit grid. A drawing with lots of repeated shapes can be built in code, see `src/breadboard/drawing.ts`.

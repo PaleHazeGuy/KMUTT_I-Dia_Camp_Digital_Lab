@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { boundsOf, centerOf, defaultSettings, findPart, GRID, layoutOf, PARTS, placePins, rotateInPlace } from '.'
+import { boundsOf, centerOf, defaultSettings, findPart, flipInPlace, GRID, layoutOf, PARTS, placePins, rotateInPlace } from '.'
 
 test('part types are unique', () => {
   expect(new Set(PARTS.map((part) => part.type)).size).toBe(PARTS.length)
@@ -60,6 +60,18 @@ describe.each(PARTS)('$type', (part) => {
     }
     expect(place).toEqual(start)
   })
+})
+
+test('flipping an LED swaps its legs, and only an LED can', () => {
+  expect(PARTS.filter(({ flips }) => flips).map(({ type }) => type)).toEqual(['led'])
+  const led = findPart('led')!
+  const spots = (part: Parameters<typeof flipInPlace>[1]) => placePins(led, part.settings, part).map(({ x, y }) => ({ x, y }))
+  for (const rotation of [0, 1, 2, 3]) {
+    const before = { x: 32, y: 48, rotation, settings: {} }
+    const after = { ...before, ...flipInPlace(led, before) }
+    expect(spots(after)).toEqual(spots(before).reverse())
+    expect(spots({ ...after, ...flipInPlace(led, after) })).toEqual(spots(before))
+  }
 })
 
 test('wires leave the pins away from the part', () => {

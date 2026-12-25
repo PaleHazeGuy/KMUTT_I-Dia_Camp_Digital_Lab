@@ -10,6 +10,7 @@ export const led: PartDefinition = {
   text,
   pins: ['anode', 'cathode'],
   contact: 'male',
+  flips: true,
   scale: 16 / 29,
   // A typical red LED
   electrics: () => [{ kind: 'led', anode: 'anode', cathode: 'cathode', volts: 1.8, ohms: 20 }],

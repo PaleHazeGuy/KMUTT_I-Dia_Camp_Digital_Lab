@@ -7,3 +7,8 @@
 .actions > * {
   padding-inline: 8px;
 }
+
+/* With three buttons, the last one gets its own row */
+.actions > :last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}

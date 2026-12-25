@@ -3,6 +3,7 @@ import { compile, type CircuitPart } from '@digital-lab/simulator'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Canvas } from './canvas/Canvas'
 import { useViewport } from './canvas/useViewport'
+import { ContextMenu, type MenuItem } from './components/ContextMenu'
 import { CodePanel } from './code/CodePanel'
 import { useSketches } from './code/useSketches'
 import { useText } from './i18n'
@@ -43,8 +44,8 @@ export function Simulator() {
   const spawnPoint = useRef<Point>({ x: 0, y: 0 })
   const spawnCanceled = useRef(false)
 
-  const placeSpawned = (type: string, rotation: number) => {
-    const part = createPart(type, spawnPoint.current, rotation)
+  const placeSpawned = (type: string, rotation: number, settings = spawned?.settings) => {
+    const part = createPart(type, spawnPoint.current, rotation, settings)
     setSpawned(part && spawned ? { ...part, id: spawned.id } : part)
   }
 
@@ -74,6 +75,9 @@ export function Simulator() {
     if (part) editor.add(part)
   }
 
+  const [menuAt, setMenuAt] = useState<Point | null>(null)
+  const selectAll = () => editor.selectMany([...editor.circuit.parts, ...editor.circuit.wires].map(({ id }) => id))
+
   const inspected = spawned ?? editor.selected
 
   const boards = editor.circuit.parts.filter(({ type }) => findPart(type)?.board)
@@ -88,12 +92,14 @@ export function Simulator() {
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.target instanceof HTMLElement && event.target.closest('textarea, input:not([type=radio]), .cm-editor')) return
+      if (event.target instanceof HTMLElement && event.target.closest('textarea, input:not([type=radio]), .cm-editor, pre')) return
       // event.code is the physical key, so shortcuts still work on a Thai keyboard layout
       const undoKey = (event.ctrlKey || event.metaKey) && event.code === 'KeyZ' && !event.shiftKey
       if (event.code === 'KeyS' && !event.repeat && !event.ctrlKey && !event.metaKey) simulation.toggle()
       else if (spawned) {
         if (event.code === 'KeyR' && !event.ctrlKey && !event.metaKey) placeSpawned(spawned.type, (spawned.rotation + 1) % 4)
+        else if (event.code === 'KeyF' && !event.ctrlKey && !event.metaKey && findPart(spawned.type)?.flips)
+          placeSpawned(spawned.type, spawned.rotation, { ...spawned.settings, flipped: spawned.settings.flipped === 'yes' ? 'no' : 'yes' })
         else if (['Escape', 'Delete', 'Backspace'].includes(event.code)) {
           spawnCanceled.current = true
           setSpawned(null)
@@ -104,9 +110,11 @@ export function Simulator() {
         else return
       } else if (event.ctrlKey || event.metaKey) {
         if (undoKey) editor.undo()
+        else if (event.code === 'KeyA') selectAll()
         else if (event.code === 'KeyZ' || event.code === 'KeyY') editor.redo()
         else return
       } else if (event.code === 'KeyR') editor.rotateSelected()
+      else if (event.code === 'KeyF') editor.flipSelected()
       else if (event.code === 'Delete' || event.code === 'Backspace') editor.removeSelected()
       else if (event.code === 'Escape') editor.select(null)
       else if (event.code in ARROWS && editor.selectedIds.length && !(event.target instanceof HTMLInputElement)) {
@@ -119,8 +127,49 @@ export function Simulator() {
     return () => window.removeEventListener('keydown', onKeyDown)
   })
 
+  const menuGroups = (): MenuItem[][] => {
+    const { selected, selectedWire, selectedIds, circuit } = editor
+    const remove: MenuItem = {
+      label: selectedWire ? text.deleteWire : text.delete,
+      icon: 'trash',
+      keys: 'Del',
+      danger: true,
+      onChoose: selectedWire ? editor.removeSelectedWire : editor.removeSelected,
+    }
+    if (selectedWire) return [[remove]]
+    if (selectedIds.length) {
+      const hasCode = selected && boards.includes(selected) && !codeOpen
+      return [
+        hasCode ? [{ label: text.showCode, icon: 'code', onChoose: () => setCodeOpen(true) }] : [],
+        [
+          { label: text.rotate, icon: 'rotate', keys: 'R', onChoose: editor.rotateSelected },
+          ...(selected && findPart(selected.type)?.flips ? [{ label: text.flip, icon: 'flip' as const, keys: 'F', onChoose: editor.flipSelected }] : []),
+        ],
+        [remove],
+      ]
+    }
+    const { running, toggle } = simulation
+    return [
+      [{ label: text.selectAll, icon: 'selectAll', keys: 'Ctrl+A', disabled: !circuit.parts.length && !circuit.wires.length, onChoose: selectAll }],
+      [
+        { label: text.undo, icon: 'undo', keys: 'Ctrl+Z', disabled: !editor.canUndo, onChoose: editor.undo },
+        { label: text.redo, icon: 'redo', keys: 'Ctrl+Y', disabled: !editor.canRedo, onChoose: editor.redo },
+      ],
+      [
+        { label: text.homeHint, icon: 'home', onChoose: () => viewport.showAll(editor.bounds(), listOpen, codeOpen) },
+        { label: running ? text.stop : text.start, icon: running ? 'stop' : 'play', keys: 'S', onChoose: toggle },
+      ],
+    ]
+  }
+
   return (
-    <div className={styles.layout}>
+    <div
+      className={styles.layout}
+      onContextMenu={(event) => {
+        // Copy and paste of the browser stay where there is text
+        if (!(event.target as Element).closest('input, textarea, .cm-editor, pre')) event.preventDefault()
+      }}
+    >
       <Canvas
         circuit={editor.circuit}
         spawned={spawned}
@@ -137,6 +186,7 @@ export function Simulator() {
         onMove={editor.move}
         onMovePlug={editor.movePlug}
         onBend={(id, corners) => editor.changeWire(id, { corners })}
+        onMenu={setMenuAt}
       />
       {!editor.circuit.parts.length && !spawned && (
         <div className={styles.empty}>
@@ -190,6 +240,7 @@ export function Simulator() {
             part={inspected}
             onChange={editor.changeSetting}
             onRotate={editor.rotateSelected}
+            onFlip={editor.flipSelected}
             onDelete={editor.removeSelected}
             onShowCode={codeOpen ? undefined : () => setCodeOpen(true)}
           />
@@ -232,6 +283,9 @@ export function Simulator() {
             }}
           />
         </div>
+      )}
+      {menuAt && (
+        <ContextMenu key={`${menuAt.x} ${menuAt.y}`} label={text.menu} at={menuAt} groups={menuGroups()} onClose={() => setMenuAt(null)} />
       )}
       {spawned && <SpawnedPart part={spawned} view={viewport.view} />}
     </div>

@@ -38,17 +38,20 @@ export function layoutOf(definition: PartDefinition, settings: Settings) {
   }
   const origin = at(definition.pins[0])
   const { scale } = definition
+  const flipped = !!definition.flips && settings.flipped === 'yes'
+  const mirror = flipped ? -1 : 1
   return {
     drawing,
+    flipped,
     box: {
-      x: -origin.x * scale,
+      x: (flipped ? origin.x - drawing.width : -origin.x) * scale,
       y: -origin.y * scale,
       width: drawing.width * scale,
       height: drawing.height * scale,
     },
     pins: definition.pins.map((id) => ({
       id,
-      x: Math.round((at(id).x - origin.x) * scale),
+      x: Math.round((at(id).x - origin.x) * scale) * mirror || 0,
       y: Math.round((at(id).y - origin.y) * scale),
     })),
   }
@@ -108,6 +111,14 @@ export function centerOf(definition: PartDefinition, settings: Settings): Point 
 export function placeAround(definition: PartDefinition, settings: Settings, middle: Point, rotation = 0): Point {
   const center = turn(centerOf(definition, settings), rotation)
   return { x: snap(middle.x) - center.x, y: snap(middle.y) - center.y }
+}
+
+/** Mirrors a part, with its legs in the same places as before. */
+export function flipInPlace(definition: PartDefinition, part: Placement & { settings: Settings }) {
+  const { pins, flipped } = layoutOf(definition, part.settings)
+  const across = pins.map(({ x }) => x)
+  const move = turn({ x: Math.min(...across) + Math.max(...across), y: 0 }, part.rotation)
+  return { x: part.x + move.x, y: part.y + move.y, settings: { ...part.settings, flipped: flipped ? 'no' : 'yes' } }
 }
 
 /** Turns a part a quarter clockwise around its middle and keeps its first pin on the grid. */

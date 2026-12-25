@@ -32,6 +32,8 @@ export interface PartDefinition {
   scale: number
   svg: (settings: Settings) => string
   settings?: Setting[]
+  /** Can be mirrored, so its legs trade places. */
+  flips?: boolean
   /** How the part behaves in a circuit. `pins` is what the code does, for a board that is running. */
   electrics: (settings: Settings, pins?: PinStates) => Element[]
   /** For parts that run Arduino code. Voltages are measured from the ground pin. */

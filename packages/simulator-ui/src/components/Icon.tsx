@@ -12,6 +12,7 @@ const ICONS = {
   undo: <path d="M8 4 3.5 8.5 8 13M4 8.5h10.5a5.5 5.5 0 0 1 0 11H10" />,
   redo: <path d="m16 4 4.5 4.5L16 13M20 8.5H9.5a5.5 5.5 0 0 0 0 11H14" />,
   rotate: <path d="M12 2.5 15 5.5 12 8.5M15 5.5h-3a7.5 7.5 0 1 0 7.5 7.5" />,
+  flip: <path d="M12 3v18M8.5 7v10H3.2ZM15.5 7v10h5.3Z" />,
   trash: (
     <>
       <path d="M4 6.5h16M9 6.5V5a1.5 1.5 0 0 1 1.5-1.5h3A1.5 1.5 0 0 1 15 5v1.5" />
@@ -24,6 +25,12 @@ const ICONS = {
   up: <path d="m5.5 15 6.5-6.5 6.5 6.5" />,
   down: <path d="m5.5 9 6.5 6.5L18.5 9" />,
   code: <path d="m8 6.5-5.5 5.5L8 17.5M16 6.5l5.5 5.5-5.5 5.5M13.6 4.5l-3.2 15" />,
+  selectAll: (
+    <>
+      <rect x="4" y="4" width="16" height="16" rx="3" strokeDasharray="3.2 3" />
+      <rect x="8.5" y="8.5" width="7" height="7" rx="1.2" fill="currentColor" />
+    </>
+  ),
   minus: <path d="M5 12h14" />,
   plus: <path d="M5 12h14M12 5v14" />,
   sun: (
