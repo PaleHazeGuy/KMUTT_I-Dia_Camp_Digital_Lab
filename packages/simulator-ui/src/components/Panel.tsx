@@ -14,8 +14,8 @@ interface Props {
 
 export function Panel({ title, children, open = true, onToggle, action }: Props) {
   return (
-    <section className={styles.panel} aria-label={title}>
-      <header className={styles.title}>
+    <section className={open ? styles.panel : `${styles.panel} ${styles.folded}`} aria-label={title}>
+      <header className={onToggle ? `${styles.title} ${styles.foldable}` : styles.title}>
         <h2>
           {onToggle ? (
             <button type="button" className={styles.toggle} aria-expanded={open} onClick={onToggle}>

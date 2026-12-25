@@ -1,17 +1,12 @@
-/* Stays below the title while the list scrolls */
 .search {
-  position: sticky;
-  top: 26px;
-  z-index: 1;
-  margin: -12px 0 -4px;
-  padding: 12px 0 4px;
-  background: var(--surface);
+  position: relative;
+  flex: none;
   color: var(--muted);
 }
 
 .search svg {
   position: absolute;
-  top: 21px;
+  top: 9px;
   left: 9px;
   width: 16px;
   height: 16px;
@@ -46,10 +41,17 @@
   overflow-wrap: anywhere;
 }
 
-/* Tight enough for six on a small laptop without scrolling */
+/* Only this scrolls, so the title and the search stay. It goes up to the edges of the panel, with the scrollbar in the space on the right */
 .list {
   display: grid;
   gap: 8px;
+  min-height: 0;
+  margin: -4px -14px -14px;
+  padding: 4px 3px 14px 14px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--grid-dot) transparent;
+  scrollbar-gutter: stable;
 }
 
 .item {

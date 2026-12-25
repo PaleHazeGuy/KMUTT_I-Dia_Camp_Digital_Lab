@@ -32,17 +32,36 @@
   letter-spacing: inherit;
 }
 
+/* The button fills the top of the panel, 5px from every edge like in the toolbar */
+.foldable {
+  margin-bottom: -6px;
+  padding: 5px 5px 0;
+}
+
+/* Folded, the panel looks like a group in the toolbar */
+.folded {
+  border-radius: calc(var(--radius) + 5px);
+}
+
+.folded .foldable {
+  margin-bottom: -14px;
+  padding-bottom: 5px;
+  border-radius: inherit;
+}
+
+.folded .toggle {
+  border-radius: var(--radius);
+}
+
 .toggle {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  /* Fills the whole top of the panel, so it is easy to hit */
-  width: calc(100% + 24px);
-  min-height: 44px;
-  margin: -10px -12px;
-  padding: 0 8px 0 12px;
+  width: 100%;
+  min-height: 42px;
+  padding: 0 10px 0 13px;
   border: 0;
-  border-radius: var(--radius);
+  border-radius: calc(var(--radius-large) - 5px) calc(var(--radius-large) - 5px) var(--radius) var(--radius);
   background: transparent;
   color: var(--text);
   font: inherit;
