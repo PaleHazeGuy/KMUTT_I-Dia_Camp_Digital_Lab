@@ -105,8 +105,8 @@ export function centerOf(definition: PartDefinition, settings: Settings): Point 
 }
 
 /** Puts the middle of a new part at a point, with its first pin on the grid. */
-export function placeAround(definition: PartDefinition, settings: Settings, middle: Point): Point {
-  const center = centerOf(definition, settings)
+export function placeAround(definition: PartDefinition, settings: Settings, middle: Point, rotation = 0): Point {
+  const center = turn(centerOf(definition, settings), rotation)
   return { x: snap(middle.x) - center.x, y: snap(middle.y) - center.y }
 }
 

@@ -1,6 +1,6 @@
-import { GRID } from '@digital-lab/parts'
+import { GRID, type Point } from '@digital-lab/parts'
 import type { CircuitPart } from '@digital-lab/simulator'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Canvas } from './canvas/Canvas'
 import { useViewport } from './canvas/useViewport'
 import { useText } from './i18n'
@@ -34,20 +34,33 @@ export function Simulator() {
   const { theme, toggleTheme } = useTheme()
   const simulation = useSimulation(editor.circuit)
   const [spawned, setSpawned] = useState<CircuitPart | null>(null)
+  const spawnPoint = useRef<Point>({ x: 0, y: 0 })
+  const spawnCanceled = useRef(false)
+
+  const placeSpawned = (type: string, rotation: number) => {
+    const part = createPart(type, spawnPoint.current, rotation)
+    setSpawned(part && spawned ? { ...part, id: spawned.id } : part)
+  }
 
   const dragSpawned = ({ type, clientX, clientY }: Spawn) => {
-    const part = createPart(type, viewport.toWorld(clientX, clientY))
+    if (spawnCanceled.current) return
+    spawnPoint.current = viewport.toWorld(clientX, clientY)
     if (!spawned) {
       editor.select(null)
       wiring.cancel()
     }
-    setSpawned(part && spawned ? { ...part, id: spawned.id } : part)
+    placeSpawned(type, spawned?.rotation ?? 0)
+  }
+
+  const endSpawn = () => {
+    setSpawned(null)
+    spawnCanceled.current = false
   }
 
   const dropSpawned = ({ clientX, clientY }: Spawn) => {
     // Letting go over a panel puts the part back
     if (spawned && viewport.ref.current?.contains(document.elementFromPoint(clientX, clientY))) editor.add(spawned)
-    setSpawned(null)
+    endSpawn()
   }
 
   const addFromList = (type: string) => {
@@ -63,7 +76,13 @@ export function Simulator() {
       // event.code is the physical key, so shortcuts still work on a Thai keyboard layout
       const undoKey = (event.ctrlKey || event.metaKey) && event.code === 'KeyZ' && !event.shiftKey
       if (event.code === 'KeyS' && !event.repeat && !event.ctrlKey && !event.metaKey) simulation.toggle()
-      else if (wiring.draft) {
+      else if (spawned) {
+        if (event.code === 'KeyR' && !event.ctrlKey && !event.metaKey) placeSpawned(spawned.type, (spawned.rotation + 1) % 4)
+        else if (['Escape', 'Delete', 'Backspace'].includes(event.code)) {
+          spawnCanceled.current = true
+          setSpawned(null)
+        }
+      } else if (wiring.draft) {
         if (event.code === 'Escape' || event.code === 'Delete') wiring.cancel()
         else if (event.code === 'Backspace' || undoKey) wiring.stepBack()
         else return
@@ -129,7 +148,7 @@ export function Simulator() {
           onAdd={addFromList}
           onDrag={dragSpawned}
           onDrop={dropSpawned}
-          onCancel={() => setSpawned(null)}
+          onCancel={endSpawn}
         />
       </aside>
       {inspected && (

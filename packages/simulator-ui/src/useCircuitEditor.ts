@@ -30,11 +30,11 @@ import { useMemo, useState } from 'react'
 import { pinsOf, placeEnd, wireStart } from './wires/plugs'
 import type { WirePiece } from './wires/WireView'
 
-export function createPart(type: string, middle: Point): CircuitPart | null {
+export function createPart(type: string, middle: Point, rotation = 0): CircuitPart | null {
   const definition = findPart(type)
   if (!definition) return null
   const settings = defaultSettings(definition)
-  return { id: crypto.randomUUID(), type, rotation: 0, settings, ...placeAround(definition, settings, middle) }
+  return { id: crypto.randomUUID(), type, rotation, settings, ...placeAround(definition, settings, middle, rotation) }
 }
 
 export function useCircuitEditor() {
