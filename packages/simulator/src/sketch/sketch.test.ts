@@ -127,6 +127,7 @@ describe('mistakes', () => {
     ['pinMode(13);', 'argumentCount', 'pinMode(13)', 'pinMode', '2'],
     ['ledd = 3;', 'unknownName', 'ledd'],
     ['int a = 1; int a = 2;', 'nameTaken', 'a'],
+    ['String word = "hi";', 'nameTaken', 'word', 'word'],
     ['const int a = 1; a = 2;', 'constant', 'a'],
     ['int a = "hi";', 'wrongType', '"hi"', 'text', 'number'],
     ['Serial.println("hi");', 'serialBegin', 'Serial.println("hi")'],

@@ -124,6 +124,12 @@ export function parse(code: string): Sketch {
     return next()
   }
 
+  /** Easy to get wrong, because words like `word` are types too. */
+  const newName = () => {
+    if (RESERVED.has(peek().text) && peek().kind === 'name') throw new SketchError('nameTaken', peek(), peek().text)
+    return nameOf()
+  }
+
   const startsType = (ahead = 0) => peek(ahead).kind === 'name' && TYPE_WORDS.has(peek(ahead).text)
 
   const readType = () => {
@@ -169,7 +175,7 @@ export function parse(code: string): Sketch {
     const start = peek()
     const base = readType()
     const variables: Variable[] = []
-    do variables.push(variable(base, nameOf()))
+    do variables.push(variable(base, newName()))
     while (accept(','))
     expect(';')
     return { kind: 'declare', variables, ...since(start) }
@@ -381,7 +387,7 @@ export function parse(code: string): Sketch {
         : unexpected()
     }
     const base = readType()
-    const name = nameOf()
+    const name = newName()
     if (is('(')) {
       const open = next()
       const parameters: Variable[] = []
@@ -389,7 +395,7 @@ export function parse(code: string): Sketch {
       if (!is(')'))
         do {
           if (!startsType()) throw unexpected()
-          parameters.push(variable(readType(), nameOf()))
+          parameters.push(variable(readType(), newName()))
         } while (accept(','))
       close(')', open)
       // Only announces a function that comes later. We find those anyway
@@ -399,7 +405,7 @@ export function parse(code: string): Sketch {
       continue
     }
     sketch.variables.push(variable(base, name))
-    while (accept(',')) sketch.variables.push(variable(base, nameOf()))
+    while (accept(',')) sketch.variables.push(variable(base, newName()))
     expect(';')
   }
   return sketch

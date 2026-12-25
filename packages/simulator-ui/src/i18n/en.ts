@@ -110,6 +110,7 @@ export const en = {
     noSuchPin: (name) => `The Arduino doesn't have a pin ${name}.`,
     tooDeep: () => 'This function calls itself again and again, until the memory is full.',
   } satisfies ProblemText as ProblemText,
+  newString: { name: 'name', about: 'A variable that holds text. The text goes between the quotes.' },
   /** Shown while typing. `args` are filled in as blanks to type over. Everything here is in the simulator's library.ts. */
   functions: {
     pinMode: {
@@ -156,8 +157,8 @@ export const en = {
       about: 'Starts the Serial Monitor. Goes in setup(). Baud is how fast it talks, mostly 9600. Serial.begin(9600);',
       choices: { baud: { 9600: 'Used most', 115200: 'Faster' } },
     },
-    'Serial.print': { args: 'value', about: 'Shows something in the Serial Monitor.' },
-    'Serial.println': { args: 'value', about: 'Shows something in the Serial Monitor, then starts a new line.' },
+    'Serial.print': { args: '""', about: 'Shows something in the Serial Monitor. Text needs the quotes, a variable goes without them.' },
+    'Serial.println': { args: '""', about: 'Shows something in the Serial Monitor, then starts a new line. Text needs the quotes, a variable goes without them.' },
   } as Record<string, FunctionText>,
 }
 

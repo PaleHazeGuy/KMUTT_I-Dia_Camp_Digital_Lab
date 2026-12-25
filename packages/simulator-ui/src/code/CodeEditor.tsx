@@ -60,7 +60,7 @@ const look = EditorView.theme({
 
 /** Picking it writes the whole call, with a blank for every argument. Tab goes to the next one. */
 function suggestCall(label: string, { args, about }: UiText['functions'][string]): Completion {
-  const blanks = args.replace(/\w+/g, '${$&}')
+  const blanks = args.replace(/\w+/g, '${$&}').replace('""', '"${}"')
   const returns = (FUNCTIONS[label] ?? SERIAL[label.replace('Serial.', '')]).returns
   return {
     label,
@@ -76,6 +76,18 @@ function suggestCall(label: string, { args, about }: UiText['functions'][string]
     },
   }
 }
+
+/** Typing a closing `"`, `)` or `;` that is already there steps over it. */
+const stepOver = EditorView.inputHandler.of((view, from, to, typed) => {
+  if (from !== to || !['"', ')', ';'].includes(typed) || view.state.sliceDoc(to, to + 1) !== typed) return false
+  const line = view.state.doc.lineAt(from).text
+  const count = (symbol: string) => line.split(symbol).length - 1
+  // Unless this line still needs one more
+  if (typed === '"' && (count('"') % 2 || view.state.sliceDoc(from - 1, from) === '\\')) return false
+  if (typed === ')' && count('(') > count(')')) return false
+  view.dispatch({ selection: { anchor: from + 1 }, userEvent: 'input.type' })
+  return true
+})
 
 /** The argument the cursor is in, when there are good values for it. */
 function argumentAt(state: EditorState, text: UiText) {
@@ -125,9 +137,19 @@ const suggestions =
       validFor: /^[\w.]*$/,
       options: [
         ...choices,
+        // Alone on a line it is a new variable. Anywhere else, like in `String(5)`, it is only the word
+        /^\s*\w+\s*$/.test(context.state.doc.lineAt(context.pos).text)
+          ? {
+              label: 'String',
+              detail: ` ${text.newString.name} = ""`,
+              info: text.newString.about,
+              type: 'keyword',
+              apply: snippet(`String \${${text.newString.name}} = "\${}";\${}`),
+            }
+          : { label: 'String', type: 'keyword' },
         ...Object.entries(text.functions).map(([label, call]) => suggestCall(label, call)),
         ...['HIGH', 'LOW', 'INPUT', 'OUTPUT', 'INPUT_PULLUP', 'LED_BUILTIN', 'true', 'false'].filter((label) => !argument || !(label in argument.choices)).map((label) => ({ label, type: 'constant' })),
-        ...['int', 'long', 'float', 'bool', 'char', 'byte', 'String', 'void', 'const', 'if', 'else', 'for', 'while', 'return'].map((label) => ({ label, type: 'keyword' })),
+        ...['int', 'long', 'float', 'bool', 'char', 'byte', 'void', 'const', 'if', 'else', 'for', 'while', 'return'].map((label) => ({ label, type: 'keyword' })),
       ],
     }
   }
@@ -155,6 +177,7 @@ export default function CodeEditor({ code, problem, jump, onChange }: Props) {
           indentUnit.of('  '),
           indentOnInput(),
           bracketMatching(),
+          stepOver,
           closeBrackets(),
           highlightActiveLine(),
           highlightActiveLineGutter(),
