@@ -417,6 +417,7 @@ export function Canvas({ circuit, spawned, simulation, selectedIds, selectedPiec
         burnt={burnt.includes(part.id)}
         shaking={shaking.includes(part.id)}
         current={currents.parts[part.id] ?? 0}
+        into={currents.into[part.id]}
         pins={boards[part.id]?.pins}
         selected={highlighted.includes(part.id)}
         pressable={running && !!(definition.press || definition.hold)}

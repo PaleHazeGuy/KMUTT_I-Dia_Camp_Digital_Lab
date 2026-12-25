@@ -15,6 +15,8 @@ interface Props {
   shaking?: boolean
   /** Amps going through the part. */
   current: number
+  /** Amps going in at each pin. */
+  into?: Record<string, number>
   /** What the code does, for a board that is running. */
   pins?: PinStates
   selected: boolean
@@ -33,7 +35,7 @@ interface Props {
   onFocusPin: (pin: string | null) => void
 }
 
-export function PartView({ part, definition, burnt, shaking, current, pins: states, selected, pressable, showPins, activePin, ...on }: Props) {
+export function PartView({ part, definition, burnt, shaking, current, into, pins: states, selected, pressable, showPins, activePin, ...on }: Props) {
   const text = definition.text[useLanguage()]
   const { box, pins } = layoutOf(definition, part.settings)
   const hasHoles = definition.contact === 'female'
@@ -63,7 +65,7 @@ export function PartView({ part, definition, burnt, shaking, current, pins: stat
           definition={definition}
           settings={part.settings}
           data-burnt={burnt}
-          style={definition.live?.(current, states)}
+          style={definition.live?.(current, states, into)}
           {...box}
         />
       </g>

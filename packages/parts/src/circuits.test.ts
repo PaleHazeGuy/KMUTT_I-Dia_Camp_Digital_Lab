@@ -312,3 +312,41 @@ describe('things to touch', () => {
     expect(floats({ battery: twoCells }, ['battery.positive uno.D2'])).toBe(true)
   })
 })
+
+describe('the RGB LED', () => {
+  const rgb = findPart('rgb-led')!
+  const pins = { red: 'D9', green: 'D10', blue: 'D11' }
+  const light = (levels: Partial<Record<keyof typeof pins, number>>) => {
+    const names = Object.keys(pins) as (keyof typeof pins)[]
+    const parts: Parameters<typeof build>[0] = { uno: ['arduino-uno'], rgb: ['rgb-led'] }
+    for (const name of names) parts[name] = ['resistor', { ohms: '220' }]
+    const wires = names.flatMap((name) => [`uno.${pins[name]} ${name}.1`, `${name}.2 rgb.${name}`])
+    const states = Object.fromEntries(names.map((name) => [pins[name], { mode: 'output', level: levels[name] ?? 0 }])) as PinStates
+    const spread = build(parts, [...wires, 'rgb.cathode uno.GND-D'])
+    spread.parts.forEach((part, index) => (part.x = index * 1000))
+    const { parts: amps, into } = currentsOf(spread, { uno: states })
+    const css = rgb.live!(amps.rgb, undefined, into.rgb)
+    return { color: css['--light'], glow: Number(css['--glow']), amps: amps.rgb }
+  }
+
+  test('lights each color by itself', () => {
+    expect(light({ red: 1 }).color).toBe('rgb(255 0 0)')
+    expect(light({ green: 1 }).color).toBe('rgb(0 255 0)')
+    expect(light({ blue: 1 }).color).toBe('rgb(0 0 255)')
+    expect(light({}).glow).toBe(0)
+  })
+
+  test('mixes colors, also dimmed ones', () => {
+    const mixed = (levels: Parameters<typeof light>[0]) => light(levels).color.match(/\d+/g)!.map(Number)
+    expect(Math.min(...mixed({ red: 1, green: 1, blue: 1 }))).toBeGreaterThan(245)
+    const [red, green, blue] = mixed({ red: 1, green: 0.25 })
+    expect([red, blue]).toEqual([255, 0])
+    expect(green).toBeGreaterThan(100)
+    expect(green).toBeLessThan(150)
+    expect(light({ red: 0.1 }).glow).toBeLessThan(light({ red: 1 }).glow)
+  })
+
+  test('is safe with resistors', () => {
+    expect(light({ red: 1, green: 1, blue: 1 }).amps).toBeLessThan(rgb.limit!.amps)
+  })
+})

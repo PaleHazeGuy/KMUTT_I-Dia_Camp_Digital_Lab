@@ -7,7 +7,7 @@ import type { Sketches } from './code/useSketches'
 /** Long enough to see what is going on before it breaks. */
 const BURN_DELAY = 700
 const BLOW_UP_DELAY = 1300
-const NO_CURRENT: Currents = { parts: {}, wires: {}, strips: [], volts: {}, groups: {} }
+const NO_CURRENT: Currents = { parts: {}, into: {}, wires: {}, strips: [], volts: {}, groups: {} }
 
 const isSource = (part: CircuitPart) => findPart(part.type)?.limit?.then === 'shorts'
 

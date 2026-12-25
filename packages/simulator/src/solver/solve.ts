@@ -22,6 +22,8 @@ interface Strip {
 export interface Currents {
   /** For a part with several currents, the biggest one. */
   parts: Record<string, number>
+  /** By part id and pin: what goes into the part there. Negative when it comes out. */
+  into: Record<string, Record<string, number>>
   /** Positive when the current goes from the `from` end to the `to` end. */
   wires: Record<string, number>
   /** Inside joined pins: from one pin that is in use to the next. */
@@ -129,7 +131,7 @@ export function solve(
   const connected = new Groups()
   for (const { plus, minus, ohms, on } of branches) if (on && ohms < CONDUCTS) connected.merge(String(plus), String(minus))
 
-  const currents: Currents = { parts: {}, wires: {}, strips: [], volts: {}, groups: {} }
+  const currents: Currents = { parts: {}, into: {}, wires: {}, strips: [], volts: {}, groups: {} }
   const entering = new Map<string, number>()
   for (const { partId, kind, plusPin, minusPin, plus, minus, volts, ohms, on } of branches) {
     const across = voltages[plus] - voltages[minus]
@@ -144,7 +146,9 @@ export function solve(
     if (element.kind === 'join') continue
     const volts = (currents.volts[partId] ??= {})
     const groups = (currents.groups[partId] ??= {})
+    const into = (currents.into[partId] ??= {})
     for (const pin of pinsOf(element)) {
+      into[pin] = -(entering.get(key({ partId, pin })) ?? 0)
       const node = nodeOf(key({ partId, pin }))
       volts[pin] = voltages[node]
       groups[pin] = connected.find(String(node))

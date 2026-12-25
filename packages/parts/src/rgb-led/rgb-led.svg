@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="150" viewBox="0 0 120 150" role="img" aria-label="RGB 5 mm LED" data-component="rgb-led">
+  <style>
+    [data-component="rgb-led"] [data-role="glow"] { opacity: var(--glow, 0); pointer-events: none; transition: opacity 0.12s; }
+    [data-component="rgb-led"] [data-role="light"] { fill: var(--light, white); transition: fill 0.12s; }
+    [data-component="rgb-led"] [data-role="burnt"] { opacity: 0; pointer-events: none; }
+    [data-component="rgb-led"][data-burnt="true"] [data-role="burnt"] { opacity: 1; }
+  </style>
+  <defs>
+    <!-- Every RGB LED on the page shares these, so the color itself can't be in here -->
+    <radialGradient id="rgb-fade">
+      <stop offset="0" stop-color="#fff" stop-opacity="0.8" />
+      <stop offset="0.35" stop-color="#fff" stop-opacity="0.4" />
+      <stop offset="1" stop-color="#fff" stop-opacity="0" />
+    </radialGradient>
+    <mask id="rgb-halo" maskUnits="userSpaceOnUse" x="-35" y="-50" width="190" height="190">
+      <circle cx="60" cy="45" r="95" fill="url(#rgb-fade)" />
+    </mask>
+    <radialGradient id="rgb-core" cx="0.5" cy="0.6" r="0.5">
+      <stop offset="0" stop-color="#fff" stop-opacity="0.9" />
+      <stop offset="1" stop-color="#fff" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="rgb-lens" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#c3cdd2" />
+      <stop offset="0.45" stop-color="#f3f7f8" />
+      <stop offset="1" stop-color="#bac5ca" />
+    </linearGradient>
+  </defs>
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round" data-role="legs">
+    <path d="M45 88V96L16.5 114V140M55 88V100L45.5 112V140M65 88V100L74.5 112V140M75 88V96L103.5 114V140" stroke="#7f8b90" stroke-width="5.6" />
+    <path d="M45 88V96L16.5 114V140M55 88V100L45.5 112V140M65 88V100L74.5 112V140M75 88V96L103.5 114V140" stroke="#c3cbce" stroke-width="4" />
+  </g>
+  <path d="M36 80V32A24 24 0 0 1 84 32V80Z" fill="url(#rgb-lens)" stroke="#7d8b92" stroke-width="1.2" stroke-linejoin="round" />
+  <g data-role="inside">
+    <path d="M43 78V63H47V78ZM73 78V63H77V78Z" fill="#8e9aa0" opacity="0.7" />
+    <path d="M50 78V66L46 52H74L70 66V78H62V70H58V78Z" fill="#b4bec3" stroke="#8a979d" stroke-width="0.8" stroke-linejoin="round" />
+    <path d="M49 54H71L67.5 63H52.5Z" fill="#dfe6e9" />
+  </g>
+  <g data-role="glow">
+    <path d="M36 80V32A24 24 0 0 1 84 32V80Z" data-role="light" />
+    <path d="M36 80V32A24 24 0 0 1 84 32V80Z" fill="url(#rgb-core)" />
+  </g>
+  <path d="M43.5 58V34Q43.5 19 57.5 15.5" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity="0.5" />
+  <path d="M34 77H84.5Q87 77 87 79.5V87.5Q87 90 84.5 90H34Q30.5 90 30.5 86.5V80.5Q30.5 77 34 77Z" fill="url(#rgb-lens)" stroke="#7d8b92" stroke-width="1.2" stroke-linejoin="round" />
+  <path d="M34.5 80.2H82.5" stroke="#fff" stroke-width="1.6" stroke-linecap="round" opacity="0.6" />
+  <g data-role="glow">
+    <circle cx="60" cy="45" r="95" mask="url(#rgb-halo)" data-role="light" />
+  </g>
+  <g data-role="burnt">
+    <path d="M36 80V32A24 24 0 0 1 84 32V80Z" fill="#231a1c" opacity="0.78" />
+    <path d="M53.5 62 58.5 50 54.5 44 64.5 30M58.5 50 67.5 55" fill="none" stroke="#0d0a0b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
+    <path d="M53.5 0C45.5-9 60.5-15 52.5-26M67.5-2C60.5-11 74.5-18 66.5-30" fill="none" stroke="#8b8d92" stroke-width="4" stroke-linecap="round" opacity="0.75" />
+  </g>
+  <circle cx="16.5" cy="140" r="2.8" fill="#c3cbce" stroke="#5f6a6f" stroke-width="0.8" id="terminal-red" data-terminal="red" />
+  <circle cx="45.5" cy="140" r="2.8" fill="#c3cbce" stroke="#5f6a6f" stroke-width="0.8" id="terminal-cathode" data-terminal="cathode" />
+  <circle cx="74.5" cy="140" r="2.8" fill="#c3cbce" stroke="#5f6a6f" stroke-width="0.8" id="terminal-green" data-terminal="green" />
+  <circle cx="103.5" cy="140" r="2.8" fill="#c3cbce" stroke="#5f6a6f" stroke-width="0.8" id="terminal-blue" data-terminal="blue" />
+</svg>

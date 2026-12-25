@@ -48,8 +48,8 @@ export interface PartDefinition {
   hold?: Settings
   /** A knob to turn with the mouse while the simulation runs. `setting` is a slider, `sweep` is in degrees. Its middle is the middle of `data-touch`. */
   knob?: { setting: string; sweep: number }
-  /** CSS variables for the SVG, from the amps going through the part and what the code does. */
-  live?: (current: number, pins?: PinStates) => Record<`--${string}`, string>
+  /** CSS variables for the SVG, from the amps going through the part and what the code does. `into` is the amps going in at each pin. */
+  live?: (current: number, pins?: PinStates, into?: Record<string, number>) => Record<`--${string}`, string>
   /** Attributes for the <svg> tag, so the drawing can react to settings. */
   attributes?: (settings: Settings) => Record<string, string>
 }
