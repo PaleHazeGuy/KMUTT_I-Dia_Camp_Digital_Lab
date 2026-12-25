@@ -59,6 +59,11 @@
   pointer-events: auto;
 }
 
+.warning {
+  display: flex;
+  color: var(--wrong);
+}
+
 .empty {
   position: absolute;
   inset: 44% 0 auto;

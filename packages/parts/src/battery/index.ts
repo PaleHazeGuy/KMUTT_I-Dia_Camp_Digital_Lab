@@ -14,5 +14,6 @@ export const battery: PartDefinition = {
   electrics: ({ cells }) => [
     { kind: 'battery', plus: 'positive', minus: 'negative', volts: 1.5 * Number(cells), ohms: 0.15 * Number(cells) },
   ],
+  limit: { amps: 2, then: 'shorts' },
   svg: ({ cells }) => (cells === '1' ? oneCell : twoCells),
 }

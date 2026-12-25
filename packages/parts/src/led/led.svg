@@ -1,6 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="80" height="150" viewBox="0 0 80 150" role="img" aria-label="Red 5 mm LED" data-component="led-red">
   <style>
     [data-component="led-red"] [data-role="glow"] { opacity: var(--glow, 0); pointer-events: none; transition: opacity 0.12s; }
+    [data-component="led-red"] [data-role="burnt"] { opacity: 0; pointer-events: none; }
+    [data-component="led-red"][data-burnt="true"] [data-role="burnt"] { opacity: 1; }
   </style>
   <defs>
     <radialGradient id="led-halo">
@@ -40,6 +42,11 @@
   <path d="M16.5 77H67Q69.5 77 69.5 79.5V87.5Q69.5 90 67 90H16.5Q13 90 13 86.5V80.5Q13 77 16.5 77Z" fill="url(#led-rim)" stroke="#8f2730" stroke-width="1.2" stroke-linejoin="round" data-role="rim" />
   <path d="M17 80.2H65" stroke="#ffb3aa" stroke-width="1.6" stroke-linecap="round" opacity="0.55" />
   <circle cx="42.5" cy="45" r="95" fill="url(#led-halo)" data-role="glow" />
+  <g data-role="burnt">
+    <path d="M18.5 80V32A24 24 0 0 1 66.5 32V80Z" fill="#231a1c" opacity="0.78" />
+    <path d="M36 62 41 50 37 44 47 30M41 50 50 55" fill="none" stroke="#0d0a0b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
+    <path d="M36 0C28-9 43-15 35-26M50-2C43-11 57-18 49-30" fill="none" stroke="#8b8d92" stroke-width="4" stroke-linecap="round" opacity="0.75" />
+  </g>
   <circle cx="21.5" cy="140" r="2.8" fill="#c3cbce" stroke="#5f6a6f" stroke-width="0.8" id="terminal-anode" data-terminal="anode" />
   <circle cx="50.5" cy="140" r="2.8" fill="#c3cbce" stroke="#5f6a6f" stroke-width="0.8" id="terminal-cathode" data-terminal="cathode" />
 </svg>

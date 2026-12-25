@@ -9,11 +9,13 @@ import { Inspector } from './inspector/Inspector'
 import { WireInspector } from './inspector/WireInspector'
 import { Palette, type Spawn } from './palette/Palette'
 import { SpawnedPart } from './palette/SpawnedPart'
+import { SimulationWarning } from './SimulationWarning'
 import styles from './Simulator.module.css'
 import './theme/theme.css'
 import { useTheme } from './theme/useTheme'
 import { Toolbar } from './toolbar/Toolbar'
 import { createPart, useCircuitEditor } from './useCircuitEditor'
+import { useSimulation } from './useSimulation'
 import { useWiring } from './wires/useWiring'
 import { WiringHint } from './wires/WiringHint'
 
@@ -30,8 +32,7 @@ export function Simulator() {
   const wiring = useWiring(editor)
   const viewport = useViewport()
   const { theme, toggleTheme } = useTheme()
-  const [running, setRunning] = useState(false)
-  const toggleRunning = () => setRunning((old) => !old)
+  const simulation = useSimulation(editor.circuit)
   const [spawned, setSpawned] = useState<CircuitPart | null>(null)
 
   const dragSpawned = ({ type, clientX, clientY }: Spawn) => {
@@ -61,7 +62,7 @@ export function Simulator() {
       if (event.target instanceof HTMLElement && event.target.closest('textarea, input:not([type=radio])')) return
       // event.code is the physical key, so shortcuts still work on a Thai keyboard layout
       const undoKey = (event.ctrlKey || event.metaKey) && event.code === 'KeyZ' && !event.shiftKey
-      if (event.code === 'KeyS' && !event.repeat && !event.ctrlKey && !event.metaKey) toggleRunning()
+      if (event.code === 'KeyS' && !event.repeat && !event.ctrlKey && !event.metaKey) simulation.toggle()
       else if (wiring.draft) {
         if (event.code === 'Escape' || event.code === 'Delete') wiring.cancel()
         else if (event.code === 'Backspace' || undoKey) wiring.stepBack()
@@ -87,12 +88,14 @@ export function Simulator() {
     <div className={styles.layout}>
       <Canvas
         circuit={editor.circuit}
-        running={running}
+        spawned={spawned}
+        simulation={simulation}
         selectedIds={editor.selectedIds}
         selectedPiece={editor.selectedPiece}
         viewport={viewport}
         wiring={wiring}
         wireColor={editor.wireColor}
+        isTaken={editor.isTaken}
         onPress={editor.press}
         onSelect={editor.select}
         onSelectMany={editor.selectMany}
@@ -112,13 +115,13 @@ export function Simulator() {
           canRedo={editor.canRedo}
           zoom={viewport.view.zoom}
           theme={theme}
-          running={running}
+          running={simulation.running}
           onUndo={editor.undo}
           onRedo={editor.redo}
           onHome={() => viewport.showAll(editor.bounds())}
           onZoom={viewport.zoomBy}
           onToggleTheme={toggleTheme}
-          onToggleRunning={toggleRunning}
+          onToggleRunning={simulation.toggle}
         />
       </div>
       <aside className={styles.palette}>
@@ -162,6 +165,11 @@ export function Simulator() {
       {wiring.draft && (
         <div className={styles.hint}>
           <WiringHint pinTaken={wiring.draft.pinTaken} onCancel={wiring.cancel} />
+        </div>
+      )}
+      {!wiring.draft && (simulation.hasShort || simulation.hasBurnt) && (
+        <div className={styles.hint}>
+          <SimulationWarning hasShort={simulation.hasShort} onReplace={simulation.replaceBurnt} />
         </div>
       )}
       {spawned && <SpawnedPart part={spawned} view={viewport.view} />}

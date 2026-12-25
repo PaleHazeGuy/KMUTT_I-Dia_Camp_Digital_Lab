@@ -1,6 +1,6 @@
-import { solve, type Circuit } from '@digital-lab/simulator'
-import { expect, test } from 'vitest'
-import { electricsOf } from '.'
+import { solve, type Circuit, type CircuitPart, type Wire } from '@digital-lab/simulator'
+import { describe, expect, test } from 'vitest'
+import { contactsOf, electricsOf, findPart, GRID, placePins, withPluggedIn } from '.'
 
 /** Parts as `id: [type, settings]`, wires as `'battery.positive led.anode'`. */
 function run(parts: Record<string, [string, Record<string, string>?]>, wires: string[]) {
@@ -95,4 +95,74 @@ test('no current in wires that lead nowhere', () => {
 
 test('a wire from + to − carries a huge current', () => {
   expect(run({ battery: twoCells }, ['battery.positive battery.negative']).wires[0]).toBeCloseTo(10)
+})
+
+test('a resistor limits the current', () => {
+  const lit = (ohms: string) =>
+    currents({ battery: twoCells, r: ['resistor', { ohms }], led: ['led'] }, [
+      'battery.positive r.2',
+      'r.1 led.anode',
+      'led.cathode battery.negative',
+    ]).led
+  expect(lit('220')).toBeCloseTo(1.2 / 240.3)
+  expect(lit('10000')).toBeLessThan(lit('1000'))
+  expect(lit('220')).toBeLessThan(findPart('led')!.limit!.amps)
+})
+
+test('an LED without a resistor gets too much current', () => {
+  const { led } = currents({ battery: twoCells, led: ['led'] }, ['battery.positive led.anode', 'led.cathode battery.negative'])
+  expect(led).toBeGreaterThan(findPart('led')!.limit!.amps)
+})
+
+describe('breadboard', () => {
+  const place = (id: string, type: string, x: number, y: number, settings = {}): CircuitPart => ({ id, type, x, y, rotation: 0, settings })
+  const board = place('board', 'breadboard', 0, 0)
+  const hole = (id: string) => {
+    const { x, y } = placePins(findPart('breadboard')!, {}, board).find((pin) => pin.id === id)!
+    return [x, y] as const
+  }
+
+  test('has 400 holes on the grid', () => {
+    const pins = placePins(findPart('breadboard')!, {}, board)
+    expect(pins).toHaveLength(400)
+    expect(pins.every(({ x, y }) => x % GRID === 0 && y % GRID === 0)).toBe(true)
+  })
+
+  test('joins legs in the same column', () => {
+    // The resistor goes from column 5 to 10 and the LED from 10 to 11
+    const parts = [board, place('r', 'resistor', ...hole('c5'), { ohms: '220' }), place('led', 'led', ...hole('a10')), place('battery', 'battery', 1600, 1600, { cells: '2' })]
+    expect(contactsOf(parts)).toHaveLength(4)
+    const wire = (id: string, pin: string, to: string): Wire => ({
+      id,
+      from: { partId: 'battery', pin },
+      to: { partId: 'board', pin: to },
+      corners: [],
+      color: 'red',
+    })
+    const solveWith = (minus: string) => {
+      const wires = [wire('plus', 'positive', 'e5'), wire('minus', 'negative', minus)]
+      return solve({ parts, wires }, electricsOf, contactsOf(parts))
+    }
+    expect(solveWith('e11').parts.led).toBeCloseTo(1.2 / 240.3)
+    expect(solveWith('e11').wires.plus).toBeCloseTo(1.2 / 240.3)
+    // The other half of the board is not connected
+    expect(solveWith('f11').parts.led).toBe(0)
+  })
+
+  test('takes what is plugged in along when it moves', () => {
+    const parts = [board, place('in', 'led', ...hole('a10')), place('out', 'led', 1600, 0)]
+    expect(withPluggedIn(parts, ['board'])).toEqual(['board', 'in'])
+    expect(withPluggedIn(parts, ['in'])).toEqual(['in'])
+  })
+})
+
+test('current runs along a strip of the breadboard, only between the holes in use', () => {
+  const { strips } = run({ battery: twoCells, r: ['resistor', { ohms: '220' }], board: ['breadboard'] }, [
+    'battery.positive board.j3',
+    'board.f3 r.1',
+    'r.2 battery.negative',
+  ])
+  expect(strips).toHaveLength(1)
+  expect(strips[0]).toMatchObject({ partId: 'board', from: 'j3', to: 'f3' })
+  expect(strips[0].amps).toBeCloseTo(3 / 220.3)
 })

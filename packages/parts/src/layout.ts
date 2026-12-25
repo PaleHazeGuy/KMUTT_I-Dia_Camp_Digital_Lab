@@ -59,6 +59,8 @@ export interface PlacedPin extends Point {
   contact: PartDefinition['contact']
   /** Points away from the part, the way a wire leaves the pin. */
   out: Point
+  /** How far it is to the edge of the drawing on that side. */
+  edge: number
 }
 
 /** Where each pin of a placed part is on the canvas. */
@@ -79,6 +81,7 @@ export function placePins(definition: PartDefinition, settings: Settings, place:
       x: place.x + x,
       y: place.y + y,
       out: turn(nearest.out, place.rotation),
+      edge: nearest.gap,
     }
   })
 }

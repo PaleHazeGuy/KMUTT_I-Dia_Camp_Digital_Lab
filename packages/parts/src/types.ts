@@ -32,6 +32,8 @@ export interface PartDefinition {
   settings?: Setting[]
   /** How the part behaves in a circuit. */
   electrics: (settings: Settings) => Element[]
+  /** With more amps than this it burns out, or it means there is a short circuit. */
+  limit?: { amps: number; then: 'burns' | 'shorts' }
   /** The settings after clicking the part while the simulation runs, like flipping a switch. */
   press?: (settings: Settings) => Settings
   /** CSS variables for the SVG, from the amps going through the part. */

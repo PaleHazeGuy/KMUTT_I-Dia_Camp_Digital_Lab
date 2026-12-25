@@ -8,6 +8,8 @@ import { PartDrawing } from './PartDrawing'
 interface Props {
   part: CircuitPart
   definition: PartDefinition
+  /** Got too much current. */
+  burnt?: boolean
   /** Amps going through the part. */
   current: number
   selected: boolean
@@ -24,9 +26,11 @@ interface Props {
   onFocusPin: (pin: string | null) => void
 }
 
-export function PartView({ part, definition, current, selected, pressable, showPins, activePin, ...on }: Props) {
+export function PartView({ part, definition, burnt, current, selected, pressable, showPins, activePin, ...on }: Props) {
   const text = definition.text[useLanguage()]
   const { box, pins } = layoutOf(definition, part.settings)
+  const hasHoles = definition.contact === 'female'
+  const joined = hasHoles && activePin && definition.electrics(part.settings).find((it) => it.kind === 'join' && it.pins.includes(activePin))
   return (
     <g
       className={`${styles.part} ${selected ? styles.selected : ''} ${showPins ? styles.showPins : ''} ${pressable ? styles.pressable : ''}`}
@@ -48,10 +52,19 @@ export function PartView({ part, definition, current, selected, pressable, showP
         className={styles.drawing}
         definition={definition}
         settings={part.settings}
+        data-burnt={burnt}
         style={definition.live?.(current)}
         {...box}
       />
-      {pins.map((pin) => (
+      {joined && joined.kind === 'join' && (
+        <path
+          className={styles.joined}
+          d={`M${pins.filter(({ id }) => joined.pins.includes(id)).map(({ x, y }) => `${x} ${y}`).join('L')}`}
+          data-joined
+        />
+      )}
+      {/* A ring around all 400 holes of a breadboard would be too much */}
+      {pins.filter(({ id }) => !hasHoles || id === activePin).map((pin) => (
         <circle
           key={pin.id}
           className={pin.id === activePin ? `${styles.pin} ${styles.active}` : styles.pin}

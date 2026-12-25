@@ -3,20 +3,20 @@ import { samePin, wireAt, type PinRef } from '@digital-lab/simulator'
 import { useState } from 'react'
 import type { useCircuitEditor } from '../useCircuitEditor'
 
-type Editor = Pick<ReturnType<typeof useCircuitEditor>, 'circuit' | 'connect' | 'select'>
+type Editor = Pick<ReturnType<typeof useCircuitEditor>, 'circuit' | 'connect' | 'isTaken' | 'select'>
 
 /** The wire being drawn: starts at a pin, ends when another pin is chosen. */
-export function useWiring({ circuit, connect, select }: Editor) {
+export function useWiring({ circuit, connect, isTaken, select }: Editor) {
   const [draft, setDraft] = useState<{ from: PinRef; corners: Point[]; pinTaken?: boolean } | null>(null)
 
   return {
     draft,
 
     choosePin(pin: PinRef) {
-      const taken = wireAt(circuit, pin)
-      if (taken) {
+      if (isTaken(pin)) {
+        const wire = wireAt(circuit, pin)
         if (draft) setDraft({ ...draft, pinTaken: true })
-        else select(taken.id)
+        else if (wire) select(wire.id)
         return
       }
       if (!draft) {

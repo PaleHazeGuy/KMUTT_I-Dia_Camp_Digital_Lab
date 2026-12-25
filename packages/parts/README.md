@@ -26,10 +26,12 @@ src/
 
 Set `contact` to `male` if the part has legs, or `female` if it has holes. Wires then get the matching plug.
 
-`electrics` says how the part behaves: `join` for pins connected by metal, `battery` or `led`. `live` turns the current through the part into CSS variables, so the SVG can show it. The LED uses it to glow.
+`electrics` says how the part behaves: `join` for pins connected by metal, `battery`, `resistor` or `led`. `limit` says how much current is too much. `live` turns the current through the part into CSS variables, so the SVG can show it. The LED uses it to glow.
 
 If clicking the part does something while the simulation runs, `press` returns its new settings. The slide switch uses it to flip.
 
 If a pin should give new wires a certain color, like red for +, set `wireColors`.
+
+Legs that land on the hole of another part are plugged in, so keep holes on the 16 unit grid. A drawing with lots of repeated shapes can be built in code, see `src/breadboard/drawing.ts`.
 
 The parts list, canvas and settings panel read the definition, so there is nothing to change in them. For a part with settings, look at `src/battery/` or `src/slide-switch/`.

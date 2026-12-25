@@ -77,6 +77,31 @@
   cursor: crosshair;
 }
 
+.joined {
+  fill: none;
+  stroke: var(--selected);
+  stroke-width: 13;
+  stroke-opacity: 0.4;
+  stroke-linecap: round;
+  pointer-events: none;
+}
+
+.strip {
+  fill: none;
+  stroke: #a9b8bd;
+  stroke-width: 10;
+  stroke-linecap: round;
+  pointer-events: none;
+}
+
+.landing {
+  fill: var(--selected);
+  fill-opacity: 0.4;
+  stroke: var(--selected);
+  stroke-width: 2.5;
+  pointer-events: none;
+}
+
 .box {
   fill: var(--selected-fill);
   stroke: var(--selected);

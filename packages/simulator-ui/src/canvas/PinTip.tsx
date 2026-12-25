@@ -10,7 +10,8 @@ const ROOM = { width: 270, height: 150 }
 interface Props {
   pin: CanvasPin
   definition: PartDefinition
-  taken: boolean
+  /** What is in it already, if anything. */
+  taken?: 'wire' | 'part'
   viewport: Viewport
 }
 
@@ -22,8 +23,10 @@ export function PinTip({ pin, definition, taken, viewport }: Props) {
   const { view, ref } = viewport
   const { clientWidth, clientHeight } = ref.current!
 
-  const x = view.x + pin.x * view.zoom
-  const y = view.y + pin.y * view.zoom
+  // Holes are in the middle of the board, so go to its edge first
+  const inset = pin.contact === 'female' ? pin.edge : 0
+  const x = view.x + (pin.x + pin.out.x * inset) * view.zoom
+  const y = view.y + (pin.y + pin.out.y * inset) * view.zoom
   const [toX, toY] = [x + pin.out.x * ROOM.width, y + pin.out.y * ROOM.height]
   const flip = toX < 0 || toX > clientWidth || toY < 0 || toY > clientHeight ? -1 : 1
   const side = { x: pin.out.x * flip, y: pin.out.y * flip }
@@ -47,7 +50,11 @@ export function PinTip({ pin, definition, taken, viewport }: Props) {
       </div>
       <strong className={styles.name}>{name}</strong>
       <p className={styles.about}>{about}</p>
-      {taken && <p className={styles.taken}>{text.hasWire}</p>}
+      {taken && (
+        <p className={styles.taken}>
+          {taken === 'wire' ? text.hasWire : pin.contact === 'male' ? text.legPluggedIn : text.holeTaken}
+        </p>
+      )}
     </div>
   )
 }

@@ -2,10 +2,11 @@ import { isPlugged, type Circuit, type CircuitPart, type PinRef } from '../circu
 
 /** How a part behaves electrically. Pins are pin ids of that part. */
 export type Element =
-  /** Two pins joined by metal, like a closed switch. */
-  | { kind: 'join'; a: string; b: string }
+  /** Pins joined by metal, like a closed switch or a row of a breadboard. */
+  | { kind: 'join'; pins: string[] }
   /** `ohms` is the resistance inside the battery. */
   | { kind: 'battery'; plus: string; minus: string; volts: number; ohms: number }
+  | { kind: 'resistor'; a: string; b: string; ohms: number }
   /** Blocks until it gets `volts`, then only `ohms` holds the current back. */
   | { kind: 'led'; anode: string; cathode: string; volts: number; ohms: number }
 
@@ -14,11 +15,13 @@ export interface Currents {
   parts: Record<string, number>
   /** Positive when the current goes from the `from` end to the `to` end. */
   wires: Record<string, number>
+  /** Inside joined pins: from one pin that is in use to the next. */
+  strips: { partId: string; from: string; to: string; amps: number }[]
 }
 
 interface Branch {
   partId: string
-  kind: 'battery' | 'led'
+  kind: 'battery' | 'led' | 'resistor'
   plusPin: string
   minusPin: string
   plus: number
@@ -28,9 +31,10 @@ interface Branch {
   on: boolean
 }
 
-/** A wire, or two pins joined inside a part. */
+/** A wire, or two other things that touch. */
 interface Metal {
   wireId?: string
+  strip?: { partId: string; from: string; to: string }
   a: string
   b: string
 }
@@ -39,39 +43,59 @@ interface Metal {
 const OFF_OHMS = 1e8
 const MAX_ROUNDS = 200
 
-export function solve(circuit: Circuit, elementsOf: (part: CircuitPart) => Element[]): Currents {
-  const joined = new Groups()
+/** `contacts` are legs that sit in the hole of another part. */
+export function solve(
+  circuit: Circuit,
+  elementsOf: (part: CircuitPart) => Element[],
+  contacts: [PinRef, PinRef][] = [],
+): Currents {
   const key = ({ partId, pin }: PinRef) => `${partId} ${pin}`
   const elements = circuit.parts.flatMap((part) => elementsOf(part).map((element) => ({ partId: part.id, element })))
 
-  const metal: Metal[] = []
+  const metal: Metal[] = contacts.map(([leg, hole]) => ({ a: key(leg), b: key(hole) }))
   for (const { id, from, to } of circuit.wires)
     if (isPlugged(from) && isPlugged(to)) metal.push({ wireId: id, a: key(from), b: key(to) })
+
+  const uses = new Map<string, number>()
+  const use = (pin: string) => uses.set(pin, (uses.get(pin) ?? 0) + 1)
+  for (const { a, b } of metal) [a, b].forEach(use)
   for (const { partId, element } of elements)
-    if (element.kind === 'join') metal.push({ a: key({ partId, pin: element.a }), b: key({ partId, pin: element.b }) })
+    pinsOf(element).forEach((pin) => use(key({ partId, pin })))
+
+  for (const { partId, element } of elements) {
+    if (element.kind !== 'join') continue
+    // Most holes of a breadboard are empty, and those do not matter
+    const used = element.pins.filter((pin) => uses.get(key({ partId, pin }))! > 1)
+    used.slice(1).forEach((to, index) => {
+      const from = used[index]
+      metal.push({ strip: { partId, from, to }, a: key({ partId, pin: from }), b: key({ partId, pin: to }) })
+    })
+  }
+
+  const joined = new Groups()
   for (const { a, b } of metal) joined.merge(a, b)
 
   // Everything joined by metal is one node with one voltage
   const nodes = new Map<string, number>()
-  const nodeOf = (partId: string, pin: string) => {
-    const root = joined.find(key({ partId, pin }))
+  const nodeOf = (pin: string) => {
+    const root = joined.find(pin)
     if (!nodes.has(root)) nodes.set(root, nodes.size)
     return nodes.get(root)!
   }
   const branches: Branch[] = []
   for (const { partId, element } of elements) {
     if (element.kind === 'join') continue
-    const [plus, minus] = element.kind === 'battery' ? [element.plus, element.minus] : [element.anode, element.cathode]
+    const [plusPin, minusPin] = pinsOf(element).map((pin) => key({ partId, pin }))
     branches.push({
       partId,
       kind: element.kind,
-      plusPin: key({ partId, pin: plus }),
-      minusPin: key({ partId, pin: minus }),
-      plus: nodeOf(partId, plus),
-      minus: nodeOf(partId, minus),
-      volts: element.volts,
+      plusPin,
+      minusPin,
+      plus: nodeOf(plusPin),
+      minus: nodeOf(minusPin),
+      volts: element.kind === 'resistor' ? 0 : element.volts,
       ohms: element.ohms,
-      on: element.kind === 'battery',
+      on: element.kind !== 'led',
     })
   }
 
@@ -87,19 +111,37 @@ export function solve(circuit: Circuit, elementsOf: (part: CircuitPart) => Eleme
     voltages = nodeVoltages(branches, nodes.size)
   }
 
-  const currents: Currents = { parts: {}, wires: {} }
+  const currents: Currents = { parts: {}, wires: {}, strips: [] }
   const entering = new Map<string, number>()
   for (const { partId, kind, plusPin, minusPin, plus, minus, volts, ohms, on } of branches) {
     const across = voltages[plus] - voltages[minus]
     const amps = !on ? 0 : (kind === 'battery' ? volts - across : across - volts) / ohms
     currents.parts[partId] = amps
-    // A battery pushes current out of its plus pin, an LED takes it in there
+    // A battery pushes current out of its plus pin, other parts take it in there
     const out = kind === 'battery' ? amps : -amps
     entering.set(plusPin, (entering.get(plusPin) ?? 0) + out)
     entering.set(minusPin, (entering.get(minusPin) ?? 0) - out)
   }
-  currents.wires = wireCurrents(metal, entering)
+  metalCurrents(metal, entering).forEach((amps, index) => {
+    const { wireId, strip } = metal[index]
+    if (wireId) currents.wires[wireId] = amps
+    if (strip) currents.strips.push({ ...strip, amps })
+  })
   return currents
+}
+
+/** For parts with a plus and a minus, plus comes first. */
+function pinsOf(element: Element): string[] {
+  switch (element.kind) {
+    case 'join':
+      return element.pins
+    case 'battery':
+      return [element.plus, element.minus]
+    case 'led':
+      return [element.anode, element.cathode]
+    case 'resistor':
+      return [element.a, element.b]
+  }
 }
 
 /** Nodal analysis: at every node, the current going in equals the current going out. */
@@ -120,8 +162,8 @@ function nodeVoltages(branches: Branch[], count: number): number[] {
   return eliminate(grounded(rows, islands))
 }
 
-/** Splits the current over the wires, as if they all had the same small resistance. */
-function wireCurrents(metal: Metal[], entering: Map<string, number>): Record<string, number> {
+/** Splits the current over wires and strips, as if they all had the same small resistance. From a to b. */
+function metalCurrents(metal: Metal[], entering: Map<string, number>): number[] {
   const pins = new Map<string, number>()
   for (const pin of metal.flatMap(({ a, b }) => [a, b])) if (!pins.has(pin)) pins.set(pin, pins.size)
   const rows = Array.from({ length: pins.size }, () => new Array<number>(pins.size + 1).fill(0))
@@ -136,9 +178,7 @@ function wireCurrents(metal: Metal[], entering: Map<string, number>): Record<str
     rows[to][from] -= 1
   }
   const voltages = eliminate(grounded(rows, islands))
-  return Object.fromEntries(
-    metal.flatMap(({ wireId, a, b }) => (wireId ? [[wireId, voltages[pins.get(a)!] - voltages[pins.get(b)!]]] : [])),
-  )
+  return metal.map(({ a, b }) => voltages[pins.get(a)!] - voltages[pins.get(b)!])
 }
 
 /** Voltage is relative, so one node of each separate circuit counts as 0 V. */

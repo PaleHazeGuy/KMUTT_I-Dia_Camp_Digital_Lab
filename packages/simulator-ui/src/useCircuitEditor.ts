@@ -1,4 +1,4 @@
-import { boundsOf, centerOf, defaultSettings, findPart, placeAround, rotateInPlace, snap, type Point } from '@digital-lab/parts'
+import { boundsOf, centerOf, contactsOf, defaultSettings, findPart, placeAround, rotateInPlace, snap, withPluggedIn, type Point } from '@digital-lab/parts'
 import {
   addPart,
   addWire,
@@ -12,10 +12,12 @@ import {
   removeTogether,
   removeWire,
   rotateTogether,
+  samePin,
   startHistory,
   undo,
   updatePart,
   updateWire,
+  wireAt,
   withoutSegment,
   type Circuit,
   type CircuitPart,
@@ -24,7 +26,7 @@ import {
   type WireEnd,
   type WireColor,
 } from '@digital-lab/simulator'
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { pinsOf, placeEnd, wireStart } from './wires/plugs'
 import type { WirePiece } from './wires/WireView'
 
@@ -80,8 +82,12 @@ export function useCircuitEditor() {
     }
   }
 
+  const contacts = useMemo(() => contactsOf(circuit.parts), [circuit])
+  const isTaken = (pin: PinRef) => !!wireAt(circuit, pin) || contacts.flat().some((other) => samePin(other, pin))
+
   return {
     circuit,
+    isTaken,
     selectedIds,
     selected,
     selectedWire,
@@ -97,7 +103,7 @@ export function useCircuitEditor() {
 
     add(part: CircuitPart) {
       let { x, y } = part
-      while (circuit.parts.some((other) => other.x === x && other.y === y)) {
+      while (circuit.parts.some((other) => other.type === part.type && other.x === x && other.y === y)) {
         x += 32
         y += 32
       }
@@ -106,16 +112,17 @@ export function useCircuitEditor() {
     },
 
     move(ids: string[], by: Point) {
-      change((old) => moveTogether(old, ids, by))
+      change((old) => moveTogether(old, withPluggedIn(old.parts, ids), by))
     },
 
     rotateSelected() {
-      if (selectedIds.length > 1) {
+      const turning = withPluggedIn(circuit.parts, selectedIds)
+      if (turning.length > 1) {
         const isSelected = ({ id }: { id: string }) => selectedIds.includes(id)
         const box = boundsAround(circuit.parts.filter(isSelected), circuit.parts.some(isSelected) ? [] : circuit.wires.filter(isSelected))
         if (!box) return
         const center = { x: snap((box.left + box.right) / 2), y: snap((box.top + box.bottom) / 2) }
-        change((old) => rotateTogether(old, selectedIds, center))
+        change((old) => rotateTogether(old, turning, center))
         return
       }
       const definition = selected && findPart(selected.type)
