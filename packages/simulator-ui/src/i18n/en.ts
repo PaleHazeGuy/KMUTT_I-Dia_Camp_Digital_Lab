@@ -90,6 +90,39 @@ export const en = {
       ? `Pin ${pin} isn't connected to anything, so it reads random numbers.`
       : `Nothing is connected to pin ${pin.slice(1)} right now, so it reads random values. Use INPUT_PULLUP with the button on GND, or add a resistor.`,
   line: (line: number) => `Line ${line}:`,
+  keyboard: {
+    title: 'Keyboard Help',
+    howTo: 'For keys with a +, hold the first key down and then press the second one.',
+    groups: [
+      {
+        title: 'Copy and Paste',
+        keys: [
+          ['Ctrl+A', 'Select All', 'Selects all of your code. Drag with the mouse to select only a part.'],
+          ['Ctrl+C', 'Copy', 'Remembers the text you selected.'],
+          ['Ctrl+V', 'Paste', 'Puts the text you copied where the cursor is.'],
+          ['Ctrl+X', 'Cut', 'Like copy, but also takes the text away.'],
+        ],
+      },
+      {
+        title: 'Fix Mistakes',
+        keys: [
+          ['Ctrl+Z', 'Undo', 'Goes back one step when something went wrong.'],
+          ['Ctrl+Y', 'Redo', 'Brings back what you just undid.'],
+          ['Ctrl+/', 'Comment', 'Makes the Arduino skip this line. Press again to turn it back on.'],
+          ['Ctrl+S', 'Save', 'Saves your circuit and code as a file.'],
+        ],
+      },
+      {
+        title: 'Typing',
+        keys: [
+          ['Shift', 'Capitals and Symbols', 'Hold it to type big letters, or the upper symbol on a key, like ('],
+          ['Backspace', 'Delete', 'Deletes what is left of the cursor.'],
+          ['Tab', 'Use Suggestion', 'Writes the suggestion that is marked in the list.'],
+          ['Win+Space', 'Thai or English', 'Changes the keyboard language. Code needs English.'],
+        ],
+      },
+    ],
+  },
   resizeCode: 'Resize Code',
   resizeSerial: 'Resize Serial Monitor',
   serial: 'Serial Monitor',

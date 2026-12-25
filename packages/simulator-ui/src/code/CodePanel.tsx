@@ -9,6 +9,7 @@ import { SegmentedControl } from '../components/SegmentedControl'
 import { useLanguage, useText } from '../i18n'
 import { useSize } from '../useSize'
 import styles from './CodePanel.module.css'
+import { KeyboardHelp } from './KeyboardHelp'
 import type { BoardState } from './useBoards'
 import type { Sketches } from './useSketches'
 
@@ -58,7 +59,7 @@ export function CodePanel({ boards, board, sketches, running, state, onChoose, o
   const name = findPart(board.type)?.text[language].name ?? ''
 
   return (
-    <Panel title={text.code}>
+    <Panel title={text.code} action={<KeyboardHelp />}>
       {boards.length > 1 && (
         <SegmentedControl
           label={text.board}

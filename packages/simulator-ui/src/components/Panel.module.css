@@ -11,6 +11,8 @@
 }
 
 .title {
+  display: flex;
+  align-items: center;
   /* Stays while the panel scrolls */
   position: sticky;
   top: -14px;
@@ -21,6 +23,13 @@
   font-size: 1.0625rem;
   font-weight: 650;
   letter-spacing: -0.01em;
+}
+
+.title h2 {
+  flex: 1;
+  margin: 0;
+  font: inherit;
+  letter-spacing: inherit;
 }
 
 .toggle {

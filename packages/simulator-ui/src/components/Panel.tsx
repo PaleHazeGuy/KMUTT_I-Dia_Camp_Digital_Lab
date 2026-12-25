@@ -8,21 +8,26 @@ interface Props {
   /** Only for panels that can be folded away. */
   open?: boolean
   onToggle?: () => void
+  /** A button on the right of the title. */
+  action?: ReactNode
 }
 
-export function Panel({ title, children, open = true, onToggle }: Props) {
+export function Panel({ title, children, open = true, onToggle, action }: Props) {
   return (
     <section className={styles.panel} aria-label={title}>
-      <h2 className={styles.title}>
-        {onToggle ? (
-          <button type="button" className={styles.toggle} aria-expanded={open} onClick={onToggle}>
-            {title}
-            <Icon name={open ? 'up' : 'down'} />
-          </button>
-        ) : (
-          title
-        )}
-      </h2>
+      <header className={styles.title}>
+        <h2>
+          {onToggle ? (
+            <button type="button" className={styles.toggle} aria-expanded={open} onClick={onToggle}>
+              {title}
+              <Icon name={open ? 'up' : 'down'} />
+            </button>
+          ) : (
+            title
+          )}
+        </h2>
+        {action}
+      </header>
       {open && children}
     </section>
   )
