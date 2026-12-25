@@ -95,7 +95,6 @@ export const en = {
   line: (line: number) => `Line ${line}:`,
   keyboard: {
     title: 'Keyboard Help',
-    licenses: 'Open-Source Licenses',
     howTo: 'For keys with a +, hold the first key down and then press the second one.',
     groups: [
       {

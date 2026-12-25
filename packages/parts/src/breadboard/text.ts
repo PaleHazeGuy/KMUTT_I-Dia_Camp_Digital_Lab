@@ -12,4 +12,14 @@ export const text: PartDefinition['text'] = {
       }),
     ),
   },
+  th: {
+    name: 'เบรดบอร์ด',
+    pins: Object.fromEntries(
+      HOLES.map(({ id, column, strip }) => {
+        if (strip.endsWith('positive')) return [id, { name: 'ราง +', about: 'ทุกรูตามเส้นสีแดงนี้ต่อถึงกัน ใช้สำหรับ +' }]
+        if (strip.endsWith('negative')) return [id, { name: 'ราง −', about: 'ทุกรูตามเส้นสีน้ำเงินนี้ต่อถึงกัน ใช้สำหรับ −' }]
+        return [id, { name: id, about: `ห้ารู ${strip.split(' ')[0]} ในแถวที่ ${column} ต่อถึงกัน` }]
+      }),
+    ),
+  },
 }

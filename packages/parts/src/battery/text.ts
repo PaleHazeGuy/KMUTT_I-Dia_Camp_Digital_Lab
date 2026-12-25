@@ -11,4 +11,14 @@ export const text: PartDefinition['text'] = {
       cells: { label: 'Cells', options: { '1': '1 (1.5 V)', '2': '2 (3 V)' } },
     },
   },
+  th: {
+    name: 'ถ่าน AA',
+    pins: {
+      positive: { name: 'ขั้วบวก (+)', about: 'กระแสไฟออกจากถ่านตรงนี้ แล้ววิ่งไปรอบวงจร' },
+      negative: { name: 'ขั้วลบ (−)', about: 'กระแสไฟกลับเข้าถ่านตรงนี้' },
+    },
+    settings: {
+      cells: { label: 'จำนวนก้อน', options: { '1': '1 (1.5 V)', '2': '2 (3 V)' } },
+    },
+  },
 }

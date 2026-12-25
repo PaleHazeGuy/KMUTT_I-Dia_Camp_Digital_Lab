@@ -12,4 +12,15 @@ export const text: PartDefinition['text'] = {
       position: { label: 'Position', options: { left: 'Left', right: 'Right' } },
     },
   },
+  th: {
+    name: 'สวิตช์เลื่อน',
+    pins: {
+      L: { name: 'ขาซ้าย', about: 'ต่อถึงขากลางเมื่อสวิตช์อยู่ทางซ้าย' },
+      COM: { name: 'ขาร่วม (กลาง)', about: 'ต้องใช้เสมอ สวิตช์จะต่อขานี้เข้ากับขาซ้ายหรือขาขวา' },
+      R: { name: 'ขาขวา', about: 'ต่อถึงขากลางเมื่อสวิตช์อยู่ทางขวา' },
+    },
+    settings: {
+      position: { label: 'ตำแหน่ง', options: { left: 'ซ้าย', right: 'ขวา' } },
+    },
+  },
 }

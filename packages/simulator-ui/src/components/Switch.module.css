@@ -13,6 +13,7 @@
   font-size: 0.875rem;
   font-weight: 500;
   letter-spacing: normal;
+  white-space: nowrap;
   cursor: pointer;
 }
 

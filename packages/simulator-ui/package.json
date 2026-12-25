@@ -21,6 +21,7 @@
     "@digital-lab/uploader": "*",
     "@fontsource-variable/inter": "^6.0.0",
     "@fontsource-variable/jetbrains-mono": "^6.0.0",
+    "@fontsource-variable/noto-sans-thai": "^6.0.0",
     "@lezer/highlight": "^1.2.5"
   },
   "peerDependencies": {

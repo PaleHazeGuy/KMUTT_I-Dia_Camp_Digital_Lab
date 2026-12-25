@@ -10,4 +10,13 @@ export const text: PartDefinition['text'] = {
       blue: { name: 'Blue (+)', about: 'Lights the blue part. Connect it toward + through its own resistor.' },
     },
   },
+  th: {
+    name: 'LED RGB',
+    pins: {
+      red: { name: 'แดง (+)', about: 'ทำให้สีแดงติด ต่อไปทางขั้ว + ผ่านตัวต้านทานของมันเอง' },
+      cathode: { name: 'แคโทดร่วม (−)', about: 'ขาที่ยาวที่สุดของตัวจริง ทั้งสามสีใช้ร่วมกัน ต่อเข้ากับ GND' },
+      green: { name: 'เขียว (+)', about: 'ทำให้สีเขียวติด ต่อไปทางขั้ว + ผ่านตัวต้านทานของมันเอง' },
+      blue: { name: 'น้ำเงิน (+)', about: 'ทำให้สีน้ำเงินติด ต่อไปทางขั้ว + ผ่านตัวต้านทานของมันเอง' },
+    },
+  },
 }

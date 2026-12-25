@@ -53,14 +53,14 @@
   min-width: 182px;
 }
 
-@media (max-width: 1270px) {
+@media (max-width: 1350px) {
   .brand {
     display: none;
   }
 }
 
 /* Icons only, but screen readers still get the words */
-@media (max-width: 1060px) {
+@media (max-width: 1150px) {
   .label {
     position: absolute;
     width: 1px;
@@ -70,7 +70,7 @@
   }
 }
 
-@media (max-width: 780px) {
+@media (max-width: 850px) {
   .run {
     min-width: 0;
   }

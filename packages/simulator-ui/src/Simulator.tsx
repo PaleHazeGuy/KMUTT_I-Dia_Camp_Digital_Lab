@@ -11,7 +11,7 @@ import { CodePanel } from './code/CodePanel'
 import { useSketches } from './code/useSketches'
 import { useSafety } from './code/useSafety'
 import { useUpload } from './code/useUpload'
-import { useText } from './i18n'
+import { LanguageProvider, useText } from './i18n'
 import { GroupInspector } from './inspector/GroupInspector'
 import { Inspector } from './inspector/Inspector'
 import { WireInspector } from './inspector/WireInspector'
@@ -42,7 +42,13 @@ const ARROWS: Record<string, [number, number]> = {
   ArrowDown: [0, 1],
 }
 
-export function Simulator() {
+export const Simulator = () => (
+  <LanguageProvider>
+    <Lab />
+  </LanguageProvider>
+)
+
+function Lab() {
   const text = useText()
   const [saved] = useState(loadWork)
   const editor = useCircuitEditor(saved.circuit)

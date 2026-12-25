@@ -37,9 +37,6 @@ export function KeyboardHelp() {
             </dl>
           </section>
         ))}
-        <a href="licenses.txt" target="_blank" rel="noreferrer">
-          {keyboard.licenses}
-        </a>
       </div>
     </div>
   )

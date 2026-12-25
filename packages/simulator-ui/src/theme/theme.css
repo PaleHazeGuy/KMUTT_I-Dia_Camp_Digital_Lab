@@ -1,5 +1,6 @@
 @import '@fontsource-variable/inter';
 @import '@fontsource-variable/jetbrains-mono';
+@import '@fontsource-variable/noto-sans-thai';
 
 /* Each color means one thing: accent = main action, selected = selected part, hint = tutorials, correct and wrong = feedback. */
 :root {
@@ -34,8 +35,8 @@
   --code-function: #0b5cad;
   --code-number: #8a4b00;
   --code-text: #b3261e;
-  --font: 'Inter Variable', system-ui, sans-serif;
-  --font-code: 'JetBrains Mono Variable', monospace;
+  --font: 'Inter Variable', 'Noto Sans Thai Variable', system-ui, sans-serif;
+  --font-code: 'JetBrains Mono Variable', 'Noto Sans Thai Variable', monospace;
   color-scheme: light;
 }
 
