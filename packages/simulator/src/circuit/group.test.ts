@@ -23,6 +23,11 @@ test('a loose end only moves when its wire is selected', () => {
   expect(moveTogether(circuit, ['a', 'hanging'], { x: 16, y: 0 }).wires[2].to).toEqual({ ...loose, x: 56 })
 })
 
+test('the bends of a selected wire move, even when one end stays plugged in', () => {
+  const moved = moveTogether(circuit, ['c', 'bc'], { x: 16, y: 32 })
+  expect(moved.wires[1]).toEqual({ ...circuit.wires[1], corners: [{ x: 24, y: 40 }] })
+})
+
 test('moving nothing changes nothing', () => {
   expect(moveTogether(circuit, ['a'], { x: 0, y: 0 })).toBe(circuit)
   expect(moveTogether(circuit, ['ab'], { x: 16, y: 0 })).toBe(circuit)

@@ -27,6 +27,7 @@ import {
 } from '@digital-lab/simulator'
 import { useMemo, useState } from 'react'
 import { pinsOf, placeEnd, wireStart } from './wires/plugs'
+import { pullAlong, type WireTip } from './wires/pull'
 import type { WirePiece } from './wires/WireView'
 
 export function createPart(type: string, middle: Point, rotation = 0, changed: CircuitPart['settings'] = {}): CircuitPart | null {
@@ -38,7 +39,7 @@ export function createPart(type: string, middle: Point, rotation = 0, changed: C
 
 export function useCircuitEditor(saved: Circuit) {
   const [history, setHistory] = useState(() => startHistory(saved))
-  const [selection, setSelection] = useState<{ ids: string[]; piece: WirePiece | null }>({ ids: [], piece: null })
+  const [selection, setSelection] = useState<{ ids: string[]; piece: WirePiece | null; pulled: WireTip[] }>({ ids: [], piece: null, pulled: [] })
   const circuit = history.present
   // Undo can take away something that was selected
   const selectedIds = selection.ids.filter((id) => [...circuit.parts, ...circuit.wires].some((item) => item.id === id))
@@ -50,7 +51,7 @@ export function useCircuitEditor(saved: Circuit) {
   const selectedPiece = piece && selectedWire && piece.index < selectedWire.corners.length + (piece.kind === 'segment' ? 1 : 0) ? piece : null
 
   const select = (id: string | null, piece: WirePiece | null = null) =>
-    setSelection({ ids: id ? [id] : [], piece })
+    setSelection({ ids: id ? [id] : [], piece, pulled: [] })
 
   const change = (edit: (circuit: Circuit) => Circuit) => setHistory((old) => record(old, edit(old.present)))
 
@@ -92,7 +93,10 @@ export function useCircuitEditor(saved: Circuit) {
     selectedWire,
     selectedPiece,
     select,
-    selectMany: (ids: string[]) => setSelection({ ids, piece: null }),
+    pulledTips: selection.pulled,
+    /** `pulled` are plugs that come out when all of this moves. */
+    selectMany: (ids: string[], pulled: WireTip[] = []) =>
+      setSelection((old) => ({ ids, piece: null, pulled: [...old.pulled, ...pulled].filter(({ wireId }) => ids.includes(wireId)) })),
     canUndo: history.past.length > 0,
     canRedo: history.future.length > 0,
     undo: () => setHistory(undo),
@@ -103,7 +107,7 @@ export function useCircuitEditor(saved: Circuit) {
 
     addAll({ parts, wires }: Circuit) {
       change((old) => ({ parts: [...old.parts, ...parts], wires: [...old.wires, ...wires] }))
-      setSelection({ ids: [...parts, ...wires].map(({ id }) => id), piece: null })
+      setSelection({ ids: [...parts, ...wires].map(({ id }) => id), piece: null, pulled: [] })
     },
 
     /** A whole other circuit. Undo brings the old one back. */
@@ -127,7 +131,7 @@ export function useCircuitEditor(saved: Circuit) {
     },
 
     move(ids: string[], by: Point) {
-      change((old) => moveTogether(old, withPluggedIn(old.parts, ids), by))
+      change((old) => pullAlong(old, ids, selection.pulled, (loose, all) => moveTogether(loose, all, by)))
     },
 
     rotateSelected() {
@@ -137,7 +141,7 @@ export function useCircuitEditor(saved: Circuit) {
         const box = boundsAround(circuit.parts.filter(isSelected), circuit.parts.some(isSelected) ? [] : circuit.wires.filter(isSelected))
         if (!box) return
         const center = { x: snap((box.left + box.right) / 2), y: snap((box.top + box.bottom) / 2) }
-        change((old) => rotateTogether(old, turning, center))
+        change((old) => pullAlong(old, selectedIds, selection.pulled, (loose, all) => rotateTogether(loose, all, center)))
         return
       }
       const definition = selected && findPart(selected.type)

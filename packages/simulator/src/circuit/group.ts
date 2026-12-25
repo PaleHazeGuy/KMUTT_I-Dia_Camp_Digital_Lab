@@ -5,7 +5,7 @@ interface Point {
   y: number
 }
 
-/** Changes the place of some parts and wires. A wire comes along whole when both of its ends do. */
+/** Changes the place of some parts and wires. The bends of a wire come along when it is selected, or when both of its ends move. */
 function place(circuit: Circuit, ids: string[], to: (point: Point) => Point, turns = 0): Circuit {
   const comesAlong = (wireId: string, end: WireEnd) => ids.includes(isPlugged(end) ? end.partId : wireId)
   const placeEnd = (wireId: string, end: WireEnd): WireEnd => {
@@ -20,7 +20,7 @@ function place(circuit: Circuit, ids: string[], to: (point: Point) => Point, tur
       ...wire,
       from: placeEnd(wire.id, wire.from),
       to: placeEnd(wire.id, wire.to),
-      corners: [wire.from, wire.to].every((end) => comesAlong(wire.id, end)) ? wire.corners.map(to) : wire.corners,
+      corners: ids.includes(wire.id) || [wire.from, wire.to].every((end) => comesAlong(wire.id, end)) ? wire.corners.map(to) : wire.corners,
     })),
   }
 }

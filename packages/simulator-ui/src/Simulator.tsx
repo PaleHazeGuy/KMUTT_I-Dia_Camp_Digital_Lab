@@ -263,6 +263,7 @@ export function Simulator() {
         onTouch={touch}
         onChangeSettings={editor.changeSettings}
         onSelect={editor.select}
+        pulledTips={editor.pulledTips}
         onSelectMany={editor.selectMany}
         onMove={editor.move}
         onMovePlug={editor.movePlug}

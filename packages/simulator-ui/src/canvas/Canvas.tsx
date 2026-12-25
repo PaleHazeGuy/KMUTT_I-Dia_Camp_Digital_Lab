@@ -1,4 +1,4 @@
-import { boundsOf, contactsOf, findPart, GRID, snap, withPluggedIn, type Point, type Settings } from '@digital-lab/parts'
+import { boundsOf, contactsOf, findPart, GRID, snap, type Point, type Settings } from '@digital-lab/parts'
 import {
   isPlugged,
   movePlug,
@@ -19,6 +19,7 @@ import { MalePlug, Plug } from '../wires/Plug'
 import { findPin, pinsOf, placeEnd, wireExit, wireStart, type CanvasPin } from '../wires/plugs'
 import type { useSimulation } from '../useSimulation'
 import type { Wiring } from '../wires/useWiring'
+import { pullAlong, type WireTip } from '../wires/pull'
 import { closestSegment, middleOf, wirePath } from '../wires/wirePath'
 import { WireStroke, WireView, type WirePiece } from '../wires/WireView'
 import { Boom } from './Boom'
@@ -36,6 +37,8 @@ interface Props {
   simulation: ReturnType<typeof useSimulation>
   selectedIds: string[]
   selectedPiece: WirePiece | null
+  /** Plugs that come out when the selection moves. */
+  pulledTips: WireTip[]
   viewport: Viewport
   wiring: Wiring
   wireColor: (from: PinRef, to?: PinRef) => WireColor
@@ -45,7 +48,7 @@ interface Props {
   onTouch: (id: string, settings: Settings | null) => void
   onChangeSettings: (id: string, settings: Settings) => void
   onSelect: (id: string | null, piece?: WirePiece) => void
-  onSelectMany: (ids: string[]) => void
+  onSelectMany: (ids: string[], pulled?: WireTip[]) => void
   onMove: (ids: string[], by: Point) => void
   onMovePlug: (wireId: string, end: 'from' | 'to', to: WireEnd) => void
   onBend: (wireId: string, corners: Point[]) => void
@@ -56,7 +59,7 @@ interface Props {
 type Drag =
   | { kind: 'pan'; viewX: number; viewY: number }
   | { kind: 'move'; ids: string[]; by: Point; onClick?: () => void }
-  | { kind: 'box'; from: Point; ids: string[] }
+  | { kind: 'box'; from: Point; ids: string[]; pulled: WireTip[] }
   | { kind: 'corner'; wireId: string; corners: Point[]; index: number }
   | { kind: 'plug'; wireId: string; end: 'from' | 'to'; plug: LooseEnd; to: WireEnd | null }
   | { kind: 'wire' }
@@ -73,6 +76,8 @@ type Preview =
 const START_REACH = 11
 const SNAP_REACH = 20
 const DRAG_DISTANCE = 5
+/** How close to the selection box the other plug of a wire comes along too, in canvas units. */
+const BOX_REACH = GRID * 2.5
 
 /** Degrees clockwise around a point. */
 const angleAround = (center: Point, { clientX, clientY }: PointerEvent) => (Math.atan2(clientY - center.y, clientX - center.x) * 180) / Math.PI
@@ -82,7 +87,7 @@ const isAdding = (event: PointerEvent) => event.shiftKey || event.ctrlKey || eve
 
 const snapCorner = ({ x, y }: Point): Point => ({ x: snap(x * 2) / 2, y: snap(y * 2) / 2 })
 
-export function Canvas({ circuit, spawned, simulation, selectedIds, selectedPiece, viewport, wiring, wireColor, isTaken, ...on }: Props) {
+export function Canvas({ circuit, spawned, simulation, selectedIds, selectedPiece, pulledTips, viewport, wiring, wireColor, isTaken, ...on }: Props) {
   const text = useText()
   const { ref, view, toWorld, pan, zoomBy } = viewport
   const { draft } = wiring
@@ -109,9 +114,9 @@ export function Canvas({ circuit, spawned, simulation, selectedIds, selectedPiec
   const pulled = preview?.kind === 'plug' ? preview : null
   const shown = useMemo(() => {
     if (preview?.kind === 'plug') return movePlug(circuit, preview.id, preview.end, preview.to)
-    if (preview?.kind === 'move') return moveTogether(circuit, withPluggedIn(circuit.parts, preview.ids), preview.by)
+    if (preview?.kind === 'move') return pullAlong(circuit, preview.ids, pulledTips, (old, ids) => moveTogether(old, ids, preview.by))
     return circuit
-  }, [circuit, preview])
+  }, [circuit, preview, pulledTips])
   const { running, simulate, findShort, burnt, shaking, boards } = simulation
   const currents = useMemo(() => simulate(shown), [simulate, shown])
   const short = useMemo(() => findShort(shown), [findShort, shown])
@@ -173,7 +178,7 @@ export function Canvas({ circuit, spawned, simulation, selectedIds, selectedPiec
     return true
   }
 
-  const idsInside = (a: Point, b: Point) => {
+  const thingsInside = (a: Point, b: Point) => {
     const [left, right] = [Math.min(a.x, b.x), Math.max(a.x, b.x)]
     const [top, bottom] = [Math.min(a.y, b.y), Math.max(a.y, b.y)]
     const touched = parts.filter((part) => {
@@ -182,14 +187,21 @@ export function Canvas({ circuit, spawned, simulation, selectedIds, selectedPiec
       const box = boundsOf(definition, part.settings, part)
       return box.left < right && box.right > left && box.top < bottom && box.bottom > top
     })
-    // Wires run all over the place, so those have to be inside completely
-    const inside = circuit.wires.filter((wire) => {
-      const ends = [wire.from, wire.to].flatMap((end) => placeEnd(pins, end) ?? [])
-      return [...ends, ...ends.map(wireStart), ...wire.corners].every(
-        ({ x, y }) => x > left && x < right && y > top && y < bottom,
-      )
-    })
-    return [...touched, ...inside].map(({ id }) => id)
+    // Wires run all over the place, so only their plugs count
+    const tipsWithin = (wire: Wire, reach: number) =>
+      (['from', 'to'] as const).flatMap((end) => {
+        const tip = placeEnd(pins, wire[end])
+        if (!tip) return []
+        const back = wireExit(tip)
+        const isNear =
+          Math.min(tip.x, back.x) < right + reach &&
+          Math.max(tip.x, back.x) > left - reach &&
+          Math.min(tip.y, back.y) < bottom + reach &&
+          Math.max(tip.y, back.y) > top - reach
+        return isNear ? { wireId: wire.id, end } : []
+      })
+    const grabbed = circuit.wires.filter((wire) => tipsWithin(wire, 0).length)
+    return { ids: [...touched, ...grabbed].map(({ id }) => id), pulled: grabbed.flatMap((wire) => tipsWithin(wire, BOX_REACH)) }
   }
 
   // Runs before the parts and wires see the click, because pins win over what's under them
@@ -215,7 +227,7 @@ export function Canvas({ circuit, spawned, simulation, selectedIds, selectedPiec
   const pressBackground = (event: PointerEvent) => {
     if (event.button === 2) return
     if (event.button === 0 && isAdding(event)) {
-      press(event, { kind: 'box', from: toWorld(event.clientX, event.clientY), ids: selectedIds })
+      press(event, { kind: 'box', from: toWorld(event.clientX, event.clientY), ids: selectedIds, pulled: [] })
       return
     }
     press(event, { kind: 'pan', viewX: view.x, viewY: view.y })
@@ -307,8 +319,9 @@ export function Canvas({ circuit, spawned, simulation, selectedIds, selectedPiec
       setPreview({ kind: 'move', ids: current.ids, by: current.by })
     }
     if (current.kind === 'box' && dragged.current) {
-      const ids = [...new Set([...selectedIds, ...idsInside(current.from, at)])]
-      current.ids = ids
+      const inside = thingsInside(current.from, at)
+      const ids = [...new Set([...selectedIds, ...inside.ids])]
+      Object.assign(current, { ids, pulled: inside.pulled })
       setPreview({ kind: 'box', from: current.from, to: at, ids })
     }
     if (current.kind === 'corner' && dragged.current) {
@@ -337,7 +350,7 @@ export function Canvas({ circuit, spawned, simulation, selectedIds, selectedPiec
       else current.onClick?.()
     }
     if (current?.kind === 'turn') on.onChangeSettings(current.partId, { [current.setting]: String(Math.round(current.value)) })
-    if (current?.kind === 'box' && dragged.current) on.onSelectMany(current.ids)
+    if (current?.kind === 'box' && dragged.current) on.onSelectMany(current.ids, current.pulled)
     if (current?.kind === 'corner' && dragged.current) {
       on.onBend(current.wireId, current.corners)
       on.onSelect(current.wireId, { kind: 'corner', index: current.index })
