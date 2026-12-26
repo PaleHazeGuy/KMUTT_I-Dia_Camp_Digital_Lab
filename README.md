@@ -32,4 +32,4 @@ npm run dev:teacher      # http://localhost:5174
 
 Before committing, run `npm run typecheck`, `npm test` and `npm run build`.
 
-See [docs/architecture.md](docs/architecture.md) and [docs/contributing.md](docs/contributing.md).
+See [docs/architecture.md](docs/architecture.md), [docs/lessons.md](docs/lessons.md) for how to write slides, and [docs/contributing.md](docs/contributing.md).

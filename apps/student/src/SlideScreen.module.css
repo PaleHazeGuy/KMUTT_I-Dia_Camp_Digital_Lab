@@ -1,0 +1,93 @@
+.screen {
+  display: grid;
+  flex: 1;
+  min-height: 0;
+  place-items: center;
+  padding: 0 14px 14px;
+  container-type: size;
+}
+
+/* As big as fits. All sizes inside follow its width, so a slide looks the same on every screen */
+.slide {
+  --unit: min(1cqw, 100cqh / 9 * 16 / 100);
+  display: flex;
+  align-items: center;
+  gap: calc(4 * var(--unit));
+  width: calc(100 * var(--unit));
+  aspect-ratio: 16 / 9;
+  padding: calc(5 * var(--unit));
+  overflow: hidden;
+  border-radius: var(--radius-large);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  animation: show 0.25s ease-out;
+}
+
+/* Only a picture or a video fills the slide */
+.slide:not(:has(.words)) {
+  padding: 0;
+}
+
+.words {
+  flex: 1.2;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.alone {
+  text-align: center;
+}
+
+.words h1 {
+  margin: 0;
+  font-size: calc(4.6 * var(--unit));
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+}
+
+.words p {
+  margin: calc(1.6 * var(--unit)) 0 0;
+  color: var(--muted);
+  font-size: calc(2.3 * var(--unit));
+  line-height: 1.45;
+  white-space: pre-line;
+}
+
+.words ul {
+  display: inline-block;
+  margin: calc(2.2 * var(--unit)) 0 0;
+  padding-left: 1.2em;
+  font-size: calc(2.3 * var(--unit));
+  line-height: 1.4;
+  text-align: left;
+}
+
+.words li + li {
+  margin-top: 0.5em;
+}
+
+.words li::marker {
+  color: var(--accent);
+}
+
+.media {
+  flex: 1;
+  min-width: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.failed {
+  flex: 1;
+  color: var(--muted);
+  font-size: calc(1.8 * var(--unit));
+  text-align: center;
+}
+
+@keyframes show {
+  from {
+    opacity: 0;
+  }
+}

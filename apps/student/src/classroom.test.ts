@@ -1,10 +1,10 @@
 import { expect, test } from 'vitest'
 import { readClassroom } from './classroom'
 
-const outside = { name: null, screen: 'waiting', call: null }
+const outside = { name: null, screen: 'waiting', slide: 0, call: null }
 
 test('comes back to the class after a refresh', () => {
-  const classroom = { name: 'Mint', screen: 'simulator', call: { reason: 'circuit', coming: true } }
+  const classroom = { name: 'Mint', screen: 'slides', slide: 3, call: { reason: 'circuit', coming: true } }
   expect(readClassroom(JSON.stringify(classroom))).toEqual(classroom)
 })
 
@@ -13,5 +13,5 @@ test('starts outside when nothing useful is saved', () => {
 })
 
 test('leaves out what it does not know', () => {
-  expect(readClassroom('{"name":" Mint   M ","screen":"party","call":{"reason":"pizza"}}')).toEqual({ ...outside, name: 'Mint M' })
+  expect(readClassroom('{"name":" Mint   M ","screen":"party","slide":-2,"call":{"reason":"pizza"}}')).toEqual({ ...outside, name: 'Mint M' })
 })

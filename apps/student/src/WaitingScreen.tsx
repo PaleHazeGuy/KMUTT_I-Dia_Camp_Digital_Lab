@@ -3,13 +3,14 @@ import styles from './App.module.css'
 import { student } from './classroom'
 import { useText } from './text'
 
-export function WaitingScreen({ name }: { name: string }) {
+/** Also stands in for the slides while there are none. */
+export function WaitingScreen({ name, noSlides }: { name: string; noSlides: boolean }) {
   const text = useText()
   return (
     <main className={styles.middle}>
-      <h1>{text.hello(name)}</h1>
-      <p>{text.waitingHint}</p>
-      <Button onClick={student.leave}>{text.notYou}</Button>
+      <h1>{noSlides ? text.noSlides : text.hello(name)}</h1>
+      <p>{noSlides ? text.noSlidesHint : text.waitingHint}</p>
+      {!noSlides && <Button onClick={student.leave}>{text.notYou}</Button>}
     </main>
   )
 }

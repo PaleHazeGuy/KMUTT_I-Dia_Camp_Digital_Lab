@@ -3,30 +3,34 @@ import { useSyncExternalStore } from 'react'
 export const REASONS = ['circuit', 'code', 'technical', 'restroom', 'personal'] as const
 export type Reason = (typeof REASONS)[number]
 
-/** What the staff put on the students' screens. Slides and polls will come here too. */
-export type Screen = 'waiting' | 'simulator'
+/** What the staff put on the students' screens. Polls will come here too. */
+export const SCREENS = ['waiting', 'slides', 'simulator'] as const
+export type Screen = (typeof SCREENS)[number]
 
 export interface Classroom {
   /** null until the student joined. */
   name: string | null
   screen: Screen
+  /** Which slide the class is on, from 0. Stays while another screen is shown. */
+  slide: number
   /** One call at a time. */
   call: { reason: Reason; coming: boolean } | null
 }
 
 const KEY = 'digital-lab-class'
-const outside: Classroom = { name: null, screen: 'waiting', call: null }
+const outside: Classroom = { name: null, screen: 'waiting', slide: 0, call: null }
 
 export const cleanName = (name: string) => name.trim().replace(/\s+/g, ' ')
 
 /** Saved, so a refresh does not throw the student out. */
 export function readClassroom(saved: string | null): Classroom {
   try {
-    const { name, screen, call } = JSON.parse(saved!) as Classroom
+    const { name, screen, slide, call } = JSON.parse(saved!) as Classroom
     if (typeof name !== 'string' || !cleanName(name)) return outside
     return {
       name: cleanName(name),
-      screen: screen === 'simulator' ? screen : 'waiting',
+      screen: SCREENS.includes(screen) ? screen : 'waiting',
+      slide: Number.isInteger(slide) && slide >= 0 ? slide : 0,
       call: call && REASONS.includes(call.reason) ? { reason: call.reason, coming: call.coming === true } : null,
     }
   } catch {
@@ -70,9 +74,10 @@ export const student = {
   cancelCall: () => change({ call: null }),
 }
 
-/** What will come from the staff site. Until then only the Debug panel uses it. */
+/** What will come from the staff, through the Google Sheet. Until then only the Debug panel uses it. */
 export const staff = {
   show: (screen: Screen) => change({ screen }),
+  goToSlide: (slide: number) => change({ slide }),
   answerCall: () => classroom.call && change({ call: { ...classroom.call, coming: true } }),
   finishCall: () => change({ call: null }),
 }

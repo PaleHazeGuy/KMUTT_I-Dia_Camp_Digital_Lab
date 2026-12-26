@@ -4,6 +4,8 @@ import styles from './App.module.css'
 import { CallStaff } from './CallStaff'
 import { useClassroom } from './classroom'
 import { JoinScreen } from './JoinScreen'
+import { lesson } from './lesson'
+import { SlideScreen } from './SlideScreen'
 import { hasThai } from './text'
 import { WaitingScreen } from './WaitingScreen'
 
@@ -13,7 +15,7 @@ const asked = [...new URLSearchParams(location.search).keys()].some((key) => key
 const Debug = canDebug && asked ? lazy(() => import('./debug/Debug')) : null
 
 export function App() {
-  const { name, screen } = useClassroom()
+  const { name, screen, slide } = useClassroom()
   const [debugOpen, setDebugOpen] = useState(false)
   const inSimulator = name !== null && screen === 'simulator'
 
@@ -42,7 +44,7 @@ export function App() {
             <div className={styles.group}>{lead}</div>
             <div className={styles.group}>{hasThai && <LanguageButton />}</div>
           </header>
-          {name === null ? <JoinScreen /> : <WaitingScreen name={name} />}
+          {name === null ? <JoinScreen /> : screen === 'slides' && lesson.length ? <SlideScreen number={slide} /> : <WaitingScreen name={name} noSlides={screen === 'slides'} />}
         </div>
       )}
       {Debug && debugOpen && (
