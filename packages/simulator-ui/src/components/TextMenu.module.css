@@ -1,0 +1,7 @@
+.blocked {
+  position: fixed;
+  z-index: 10;
+  bottom: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+}

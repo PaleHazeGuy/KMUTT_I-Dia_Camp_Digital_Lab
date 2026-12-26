@@ -75,6 +75,7 @@ export const en = {
   cut: 'Cut',
   copy: 'Copy',
   paste: 'Paste',
+  clipboardBlocked: 'The browser did not allow that. Use Ctrl+C to copy and Ctrl+V to paste.',
   menu: 'Actions',
   home: 'Home',
   homeHint: 'Show All Components',

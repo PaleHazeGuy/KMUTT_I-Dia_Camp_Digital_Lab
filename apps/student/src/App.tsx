@@ -1,4 +1,4 @@
-import { Button, LanguageButton, LanguageProvider, Simulator } from '@digital-lab/simulator-ui'
+import { Button, LanguageButton, LanguageProvider, Simulator, TextMenu, useBlockDevTools } from '@digital-lab/simulator-ui'
 import { Activity, lazy, Suspense, useState } from 'react'
 import styles from './App.module.css'
 import { CallStaff } from './CallStaff'
@@ -17,6 +17,7 @@ const Debug = canDebug && asked ? lazy(() => import('./debug/Debug')) : null
 export function App() {
   const { name, screen, slide } = useClassroom()
   const [debugOpen, setDebugOpen] = useState(false)
+  useBlockDevTools(!Debug)
   const inSimulator = name !== null && screen === 'simulator'
 
   const lead = (
@@ -52,6 +53,7 @@ export function App() {
           <Debug />
         </Suspense>
       )}
+      <TextMenu />
     </LanguageProvider>
   )
 }

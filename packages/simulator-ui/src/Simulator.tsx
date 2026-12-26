@@ -49,7 +49,7 @@ interface Props {
   lead?: ReactNode
 }
 
-/** Needs a LanguageProvider around it. */
+/** Needs a LanguageProvider around it, and a TextMenu next to it for right-clicks on text. */
 export function Simulator({ owner, lead }: Props) {
   const text = useText()
   const [saved] = useState(() => loadWork(owner))
@@ -252,10 +252,6 @@ export function Simulator({ owner, lead }: Props) {
     <div
       className={styles.layout}
       style={{ '--code-width': `${codeWidth}px` } as CSSProperties}
-      onContextMenu={(event) => {
-        // Copy and paste of the browser stay where there is text
-        if (!(event.target as Element).closest('input, textarea, .cm-editor, pre')) event.preventDefault()
-      }}
     >
       <Canvas
         circuit={liveCircuit}

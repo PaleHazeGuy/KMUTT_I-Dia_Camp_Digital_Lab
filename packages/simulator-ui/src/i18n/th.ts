@@ -64,6 +64,7 @@ export const th: UiText = {
   cut: 'ตัด',
   copy: 'คัดลอก',
   paste: 'วาง',
+  clipboardBlocked: 'เบราว์เซอร์ไม่อนุญาต ใช้ Ctrl+C เพื่อคัดลอก และ Ctrl+V เพื่อวาง',
   menu: 'คำสั่ง',
   home: 'ดูทั้งหมด',
   homeHint: 'เลื่อนให้เห็นอุปกรณ์ทุกชิ้น',
