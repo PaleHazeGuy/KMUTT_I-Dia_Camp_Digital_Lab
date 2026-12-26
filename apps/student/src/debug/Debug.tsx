@@ -1,7 +1,6 @@
 import type { Screen } from '@digital-lab/shared'
 import { Button, Panel, SegmentedControl } from '@digital-lab/simulator-ui'
 import { staff, student, useClassroom } from '../classroom'
-import { lesson } from '../lesson'
 import styles from './Debug.module.css'
 
 const SCREENS: { value: Screen; label: string }[] = [
@@ -12,7 +11,7 @@ const SCREENS: { value: Screen; label: string }[] = [
 
 /** Only for us, so it is in English and not in text.ts. */
 export default function Debug() {
-  const { name, screen, slide, call } = useClassroom()
+  const { name, screen, slide, lesson, call } = useClassroom()
   return (
     <aside className={styles.debug}>
       <Panel title="Debug">
@@ -24,7 +23,7 @@ export default function Debug() {
         ) : (
           <>
             <SegmentedControl label="Class Screen" value={screen} options={SCREENS} onChange={(value) => staff.show(value as Screen)} />
-            {screen === 'slides' && !lesson.length && <p>The lesson has no slides.</p>}
+            {screen === 'slides' && !lesson.length && <p>No slides on this PC. Open the app once without ?debug to get the lesson.</p>}
             {screen === 'slides' && lesson.length > 0 && (
               <div className={styles.slides}>
                 <Button disabled={slide <= 0} onClick={() => staff.goToSlide(slide - 1)}>

@@ -10,7 +10,36 @@
       ".write": "auth != null && auth.token.email_verified === true && root.child('staff').child(auth.token.email.toLowerCase().replace('.', ',')).val() === true",
       "screen": { ".validate": "newData.val() === 'waiting' || newData.val() === 'slides' || newData.val() === 'simulator'" },
       "slide": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() < 1000 && newData.val() % 1 === 0" },
+      "lessonId": { ".validate": "newData.isString() && newData.val().matches(/^[-A-Za-z0-9_]+$/) && newData.val().length <= 40" },
       "$other": { ".validate": false }
+    },
+    "lessons": {
+      ".read": "auth != null && auth.token.email_verified === true && root.child('staff').child(auth.token.email.toLowerCase().replace('.', ',')).val() === true",
+      "$id": {
+        ".write": "auth != null && auth.token.email_verified === true && root.child('staff').child(auth.token.email.toLowerCase().replace('.', ',')).val() === true",
+        ".validate": "newData.hasChildren(['name', 'version'])",
+        "name": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 80" },
+        "version": { ".validate": "newData.isNumber() && ((!data.exists() && newData.val() === 1) || (data.exists() && newData.val() === data.val() + 1))" },
+        "slides": {
+          ".read": "auth != null",
+          "$number": { ".validate": "$number.matches(/^[0-9]+$/) && newData.isString() && newData.val().length <= 5000" }
+        },
+        "$other": { ".validate": false }
+      }
+    },
+    "designs": {
+      "$id": {
+        ".read": "auth != null",
+        ".write": "auth != null && auth.token.email_verified === true && root.child('staff').child(auth.token.email.toLowerCase().replace('.', ',')).val() === true",
+        "$part": { ".validate": "$part.matches(/^[0-9]+$/) && newData.isString() && newData.val().length <= 1000000" }
+      }
+    },
+    "pictures": {
+      "$id": {
+        ".read": "auth != null",
+        ".write": "auth != null && auth.token.email_verified === true && root.child('staff').child(auth.token.email.toLowerCase().replace('.', ',')).val() === true",
+        ".validate": "newData.isString() && newData.val().length <= 1500000 && newData.val().matches(/^data:image\\/(webp|jpeg);base64,/)"
+      }
     },
     "students": {
       ".read": "auth != null && auth.token.email_verified === true && root.child('staff').child(auth.token.email.toLowerCase().replace('.', ',')).val() === true",

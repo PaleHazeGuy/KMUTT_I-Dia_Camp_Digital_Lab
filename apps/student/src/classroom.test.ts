@@ -1,10 +1,10 @@
 import { expect, test } from 'vitest'
 import { readClassroom } from './classroom'
 
-const outside = { name: null, screen: 'waiting', slide: 0, call: null, online: true }
+const outside = { name: null, screen: 'waiting', slide: 0, lessonId: null, lesson: [], call: null, online: true }
 
 test('comes back to the class after a refresh', () => {
-  const classroom = { name: 'Mint', screen: 'slides', slide: 3, call: { reason: 'circuit', coming: true }, online: true }
+  const classroom = { name: 'Mint', screen: 'slides', slide: 3, lessonId: 'a', lesson: [{ title: 'One' }, {}], call: { reason: 'circuit', coming: true }, online: true }
   expect(readClassroom(JSON.stringify(classroom))).toEqual(classroom)
 })
 

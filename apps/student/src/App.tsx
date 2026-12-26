@@ -4,7 +4,6 @@ import styles from './App.module.css'
 import { CallStaff } from './CallStaff'
 import { connect, useClassroom } from './classroom'
 import { JoinScreen } from './JoinScreen'
-import { lesson } from './lesson'
 import { SlideScreen } from './SlideScreen'
 import { hasThai, useText } from './text'
 import { WaitingScreen } from './WaitingScreen'
@@ -18,7 +17,7 @@ const Debug = canDebug && asked ? lazy(() => import('./debug/Debug')) : null
 if (!Debug) connect()
 
 export function App() {
-  const { name, screen, slide, online } = useClassroom()
+  const { name, screen, slide, lesson, online } = useClassroom()
   const text = useText()
   const [debugOpen, setDebugOpen] = useState(false)
   useBlockDevTools(!Debug)
@@ -49,7 +48,7 @@ export function App() {
             <div className={styles.group}>{lead}</div>
             <div className={styles.group}>{hasThai && <LanguageButton />}</div>
           </header>
-          {name === null ? <JoinScreen /> : screen === 'slides' && lesson.length ? <SlideScreen number={slide} /> : <WaitingScreen name={name} noSlides={screen === 'slides'} />}
+          {name === null ? <JoinScreen /> : screen === 'slides' && lesson.length ? <SlideScreen lesson={lesson} slide={slide} /> : <WaitingScreen name={name} noSlides={screen === 'slides'} />}
         </div>
       )}
       {Debug && debugOpen && (

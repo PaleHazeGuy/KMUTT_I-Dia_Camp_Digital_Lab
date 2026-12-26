@@ -1,10 +1,11 @@
-import type { Reason } from '@digital-lab/shared'
+import { readClass, type Reason } from '@digital-lab/shared'
 import { initializeApp, type FirebaseOptions } from 'firebase/app'
 import { getAuth, signInAnonymously, type Auth } from 'firebase/auth'
-import { getDatabase, onDisconnect, onValue, ref, remove, serverTimestamp, set, type Database } from 'firebase/database'
+import { get, getDatabase, onDisconnect, onValue, ref, remove, serverTimestamp, set, type Database } from 'firebase/database'
 
 interface Listeners {
   onClass: (value: unknown) => void
+  onLesson: (rows: unknown) => void
   onCall: (value: unknown) => void
   onOnline: (online: boolean) => void
 }
@@ -21,7 +22,7 @@ function start(config: FirebaseOptions) {
 const failed = (error: unknown) => console.warn('The class did not take that', error)
 
 /** The only file that knows Firebase. Who can read and write what is in backend/database.rules.json */
-export async function openLive(config: FirebaseOptions, { onClass, onCall, onOnline }: Listeners) {
+export async function openLive(config: FirebaseOptions, { onClass, onLesson, onCall, onOnline }: Listeners) {
   const { auth, database } = (started ??= start(config))
   // Nobody sees this. It gives every browser its own id, and keeps it after a refresh
   const { user } = await signInAnonymously(auth)
@@ -36,7 +37,22 @@ export async function openLive(config: FirebaseOptions, { onClass, onCall, onOnl
     if (name) await set(me, { name, online: true, seen: serverTimestamp() })
   }
 
-  onValue(ref(database, 'class'), (snapshot) => onClass(snapshot.val()), failed)
+  let lessonId: string | null = null
+  let leaveLesson = () => {}
+  onValue(
+    ref(database, 'class'),
+    (snapshot) => {
+      onClass(snapshot.val())
+      const next = readClass(snapshot.val()).lessonId
+      if (next && next === lessonId) return
+      lessonId = next
+      leaveLesson()
+      leaveLesson = () => {}
+      if (next) leaveLesson = onValue(ref(database, `lessons/${next}/slides`), (slides) => onLesson(slides.val()), failed)
+      else onLesson(null)
+    },
+    failed,
+  )
   onValue(myCall, (snapshot) => onCall(snapshot.val()), failed)
   onValue(ref(database, '.info/connected'), (snapshot) => {
     onOnline(snapshot.val() === true)
@@ -44,6 +60,16 @@ export async function openLive(config: FirebaseOptions, { onClass, onCall, onOnl
   })
 
   return {
+    async picture(id: string) {
+      const value: unknown = (await get(ref(database, `pictures/${id}`))).val()
+      if (typeof value !== 'string') throw new Error(`There is no picture ${id}`)
+      return value
+    },
+    async design(id: string) {
+      const parts: unknown = (await get(ref(database, `designs/${id}`))).val()
+      if (!parts) throw new Error(`There is no design ${id}`)
+      return Object.values(parts).join('')
+    },
     join(next: string) {
       name = next
       sayHello().catch(failed)

@@ -14,7 +14,9 @@ A beginner-friendly Arduino lab for I-DIA Camp: build a circuit in the browser, 
 | `packages/simulator` | Circuit and Arduino simulation, no UI |
 | `packages/simulator-ui` | Simulator screen, used by `simulation` and `student` |
 | `packages/uploader` | Puts code on a real Arduino from the browser. [How it works](packages/uploader/README.md) |
+| `packages/slides` | Draws a slide, for students and the lesson editor. [Lessons](docs/lessons.md) |
 | `packages/shared` | Types and constants used by more than one app |
+| `tools` | Scripts for staff: Canva designs with animations. [Lessons](docs/lessons.md) |
 | `backend` | Rules and setup of the Firebase database, later also the Google Sheet. [Setup](backend/README.md) |
 | `installer` | Camp PC install and uninstall (planned) |
 | `docs` | Architecture and contributing notes |

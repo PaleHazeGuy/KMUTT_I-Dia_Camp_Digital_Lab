@@ -12,6 +12,7 @@ const en = {
   slide: (number: number, of: number) => `Slide ${number} of ${of}`,
   noSlides: 'No Slides Yet',
   noSlidesHint: 'They will show up here. Please wait for the staff.',
+  loading: 'Loading…',
   fileMissing: 'This picture or video did not load. Please tell the staff.',
   offline: 'No connection to the class. Your work is safe, you can keep going.',
   callStaff: 'Call Staff',

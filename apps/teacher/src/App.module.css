@@ -46,6 +46,22 @@
   }
 }
 
+/* Goes on its own row when there is no room */
+@media (max-width: 620px) {
+  .top {
+    flex-wrap: wrap;
+  }
+
+  .tabs {
+    order: 1;
+    width: 100%;
+  }
+
+  .tabs button {
+    flex: 1;
+  }
+}
+
 .group {
   gap: 2px;
   padding: 5px;
@@ -83,4 +99,27 @@
 .middle .problem {
   margin: 22px 0 0;
   color: var(--wrong-text);
+}
+
+.tabs [aria-current] {
+  background: var(--fill);
+}
+
+.count {
+  min-width: 24px;
+  padding: 1px 7px;
+  border-radius: 12px;
+  background: var(--action);
+  color: #fff;
+  font-size: 0.8125rem;
+}
+
+.message {
+  position: fixed;
+  z-index: 5;
+  bottom: 14px;
+  left: 50%;
+  width: max-content;
+  max-width: calc(100% - 28px);
+  transform: translateX(-50%);
 }

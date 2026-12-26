@@ -1,0 +1,123 @@
+.lessons {
+  display: grid;
+  gap: 14px;
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 0 14px 80px;
+}
+
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 5px;
+  border-radius: calc(var(--radius) + 5px);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.bar span {
+  flex: 1 1 240px;
+  padding: 0 8px;
+  color: var(--muted);
+}
+
+.problem {
+  margin: 0 18px;
+  color: var(--wrong-text);
+}
+
+.quiet {
+  margin: 0;
+  padding: 0 18px;
+  color: var(--muted);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.card {
+  display: grid;
+  align-content: space-between;
+  gap: 10px;
+  padding: 14px;
+  border-radius: var(--radius-large);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.open {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius);
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.open:hover strong {
+  color: var(--accent);
+}
+
+.open:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.open strong {
+  margin: 10px 4px 0;
+  font-size: 1.0625rem;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+
+.open small {
+  margin: 0 4px;
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
+.cover {
+  --slide-radius: var(--radius);
+  display: grid;
+  aspect-ratio: 16 / 9;
+  pointer-events: none;
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 42px;
+}
+
+.actions button:first-child {
+  flex: 1;
+}
+
+.used {
+  padding: 0 4px;
+  font-weight: 600;
+}
+
+.used::before {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 8px;
+  border-radius: 50%;
+  background: var(--correct);
+  content: '';
+}
