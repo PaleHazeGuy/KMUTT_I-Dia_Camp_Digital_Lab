@@ -41,20 +41,21 @@
   overflow-wrap: anywhere;
 }
 
-/* Only this scrolls, so the title and the search stay. It goes up to the edges of the panel, with the scrollbar in the space on the right */
+/* Only this scrolls, so the title and the search stay. It goes up to the edges of the panel, with the scrollbar in the space on the right.
+   Some browsers draw the scrollbar on top and some next to it, so the tiles get their width from the panel (.palette) */
 .list {
   display: grid;
   gap: 8px;
   min-height: 0;
   margin: -4px -14px -14px;
-  padding: 4px 3px 14px 14px;
-  overflow-y: auto;
+  padding: 4px 0 14px 14px;
+  overflow: hidden auto;
   scrollbar-width: thin;
   scrollbar-color: var(--grid-dot) transparent;
-  scrollbar-gutter: stable;
 }
 
 .item {
+  width: calc(100cqw - 28px);
   display: flex;
   flex-direction: column;
   align-items: center;
