@@ -1,6 +1,6 @@
 import { checkBeforeUpload, findPart, GRID, type Point } from '@digital-lab/parts'
 import { compile, updatePart, type CircuitPart } from '@digital-lab/simulator'
-import { useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { Button } from './components/Button'
 import { Canvas } from './canvas/Canvas'
 import { useViewport } from './canvas/useViewport'
@@ -11,7 +11,7 @@ import { CodePanel } from './code/CodePanel'
 import { useSketches } from './code/useSketches'
 import { useSafety } from './code/useSafety'
 import { useUpload } from './code/useUpload'
-import { LanguageProvider, useText } from './i18n'
+import { useText } from './i18n'
 import { GroupInspector } from './inspector/GroupInspector'
 import { Inspector } from './inspector/Inspector'
 import { WireInspector } from './inspector/WireInspector'
@@ -42,15 +42,17 @@ const ARROWS: Record<string, [number, number]> = {
   ArrowDown: [0, 1],
 }
 
-export const Simulator = () => (
-  <LanguageProvider>
-    <Lab />
-  </LanguageProvider>
-)
+interface Props {
+  /** Whose circuit and code to load and save. Give it as `key` too when it can change. */
+  owner?: string
+  /** Shown in the toolbar in place of the name of the lab. */
+  lead?: ReactNode
+}
 
-function Lab() {
+/** Needs a LanguageProvider around it. */
+export function Simulator({ owner, lead }: Props) {
   const text = useText()
-  const [saved] = useState(loadWork)
+  const [saved] = useState(() => loadWork(owner))
   const editor = useCircuitEditor(saved.circuit)
   const wiring = useWiring(editor)
   const viewport = useViewport()
@@ -108,7 +110,7 @@ function Lab() {
 
   const { circuit } = editor
   const { codes: changedCodes } = sketches
-  useEffect(() => saveWork({ circuit, codes: changedCodes }), [circuit, changedCodes])
+  useEffect(() => saveWork({ circuit, codes: changedCodes }, owner), [circuit, changedCodes, owner])
 
   // Maybe it is fixed now
   const unblock = useEffectEvent(upload.unblock)
@@ -284,6 +286,7 @@ function Lab() {
       )}
       <div className={styles.toolbar}>
         <Toolbar
+          lead={lead}
           canUndo={editor.canUndo}
           canRedo={editor.canRedo}
           zoom={viewport.view.zoom}

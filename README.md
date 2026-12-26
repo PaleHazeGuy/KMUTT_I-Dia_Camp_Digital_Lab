@@ -26,7 +26,7 @@ Needs Node 24.
 ```sh
 npm install
 npm run dev:simulation   # http://localhost:5175
-npm run dev:student      # http://localhost:5173
+npm run dev:student      # http://localhost:5173, add ?debug for a button that plays the staff
 npm run dev:teacher      # http://localhost:5174
 ```
 

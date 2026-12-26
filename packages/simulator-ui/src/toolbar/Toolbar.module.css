@@ -57,6 +57,15 @@
   .brand {
     display: none;
   }
+
+  /* The student app has more buttons, so it runs out of room sooner */
+  .withLead .label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
 }
 
 /* Icons only, but screen readers still get the words */

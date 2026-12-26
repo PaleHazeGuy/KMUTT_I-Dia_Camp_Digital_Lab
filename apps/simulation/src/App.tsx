@@ -1,5 +1,9 @@
-import { Simulator } from '@digital-lab/simulator-ui'
+import { LanguageProvider, Simulator } from '@digital-lab/simulator-ui'
 
 export function App() {
-  return <Simulator />
+  return (
+    <LanguageProvider>
+      <Simulator />
+    </LanguageProvider>
+  )
 }

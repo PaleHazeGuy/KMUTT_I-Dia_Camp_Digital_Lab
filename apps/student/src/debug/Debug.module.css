@@ -1,0 +1,14 @@
+/* Next to the Components list */
+.debug {
+  position: fixed;
+  z-index: 5;
+  top: 80px;
+  left: 208px;
+  width: 250px;
+}
+
+.debug p {
+  margin: 0;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}

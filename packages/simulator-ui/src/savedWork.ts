@@ -1,7 +1,8 @@
 import { defaultSettings, findPart } from '@digital-lab/parts'
 import { emptyCircuit, isPlugged, WIRE_COLORS, type Circuit, type CircuitPart, type Wire, type WireEnd } from '@digital-lab/simulator'
 
-const KEY = 'digital-lab-work'
+/** Everyone with a name gets their own, so the next student on a camp PC starts empty. */
+const keyOf = (owner?: string) => (owner ? `digital-lab-work-${owner}` : 'digital-lab-work')
 
 export interface Work {
   circuit: Circuit
@@ -43,17 +44,17 @@ export function packWork({ circuit, codes }: Work) {
   return JSON.stringify({ app: 'digital-lab', version: 1, circuit, codes: used })
 }
 
-export function loadWork(): Work {
+export function loadWork(owner?: string): Work {
   try {
-    return readWork(localStorage.getItem(KEY))
+    return readWork(localStorage.getItem(keyOf(owner)))
   } catch {
     return readWork(null)
   }
 }
 
-export function saveWork(work: Work) {
+export function saveWork(work: Work, owner?: string) {
   try {
-    localStorage.setItem(KEY, packWork(work))
+    localStorage.setItem(keyOf(owner), packWork(work))
   } catch {
     // The browser does not allow saving, or is full. The app still works
   }

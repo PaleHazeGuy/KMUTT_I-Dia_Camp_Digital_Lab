@@ -1,16 +1,13 @@
 import { LAB_NAME } from '@digital-lab/shared'
+import type { ReactNode } from 'react'
 import { Button } from '../components/Button'
 import { Icon } from '../components/Icon'
-import { useLanguage, useText, useToggleLanguage } from '../i18n'
+import { LanguageButton } from '../components/LanguageButton'
+import { useText } from '../i18n'
 import styles from './Toolbar.module.css'
 
-/** By the language that is on now: how to get to the other one. */
-const LANGUAGES = {
-  en: { label: 'ไทย', title: 'เปลี่ยนเป็นภาษาไทย' },
-  th: { label: 'EN', title: 'Change to English' },
-}
-
 interface Props {
+  lead?: ReactNode
   canUndo: boolean
   canRedo: boolean
   zoom: number
@@ -28,13 +25,11 @@ interface Props {
   onToggleCode: () => void
 }
 
-export function Toolbar({ canUndo, canRedo, zoom, theme, running, codeOpen, fileOpen, ...on }: Props) {
+export function Toolbar({ lead, canUndo, canRedo, zoom, theme, running, codeOpen, fileOpen, ...on }: Props) {
   const text = useText()
-  const language = useLanguage()
-  const toggleLanguage = useToggleLanguage()
   return (
-    <header className={styles.toolbar}>
-      <h1 className={`${styles.group} ${styles.brand}`}>{LAB_NAME}</h1>
+    <header className={lead ? `${styles.toolbar} ${styles.withLead}` : styles.toolbar}>
+      {lead ? <div className={styles.group}>{lead}</div> : <h1 className={`${styles.group} ${styles.brand}`}>{LAB_NAME}</h1>}
 
       <div className={styles.group}>
         <Button
@@ -84,11 +79,7 @@ export function Toolbar({ canUndo, canRedo, zoom, theme, running, codeOpen, file
           <span className={styles.label}>{theme === 'dark' ? text.lightTheme : text.darkTheme}</span>
         </Button>
         <span className={styles.divider} />
-        {/* In the other language, for people who can't read this one */}
-        <Button tone="plain" title={LANGUAGES[language].title} lang={language === 'th' ? 'en' : 'th'} onClick={toggleLanguage}>
-          <Icon name="globe" />
-          <span className={styles.label}>{LANGUAGES[language].label}</span>
-        </Button>
+        <LanguageButton labelClass={styles.label} />
       </div>
 
       <div className={styles.group}>

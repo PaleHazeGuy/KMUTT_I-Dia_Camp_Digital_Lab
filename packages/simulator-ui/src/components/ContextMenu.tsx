@@ -4,7 +4,7 @@ import { Icon } from './Icon'
 
 export interface MenuItem {
   label: string
-  icon: ComponentProps<typeof Icon>['name']
+  icon?: ComponentProps<typeof Icon>['name']
   /** Only shown, the key itself is handled somewhere else. */
   keys?: string
   danger?: boolean
@@ -109,7 +109,7 @@ export function ContextMenu({ label, at, groups, opener, onClose }: Props) {
                 onChoose()
               }}
             >
-              <Icon name={icon} />
+              {icon && <Icon name={icon} />}
               {label}
               {keys && <kbd className={styles.keys}>{keys}</kbd>}
             </button>

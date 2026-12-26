@@ -1,0 +1,52 @@
+/* Wide enough for every state, so the toolbar does not jump */
+.call {
+  min-width: 142px;
+}
+
+.waiting,
+.coming {
+  background: var(--fill);
+}
+
+.waiting svg {
+  color: var(--accent);
+  animation: wave 1.2s ease-in-out infinite;
+  transform-origin: 50% 90%;
+}
+
+.coming svg {
+  color: var(--correct);
+}
+
+@media (max-width: 1100px) {
+  .call {
+    min-width: 0;
+  }
+
+  .call span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
+/* Only for screen readers */
+.spoken {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+@keyframes wave {
+  25% {
+    transform: rotate(-10deg);
+  }
+
+  75% {
+    transform: rotate(10deg);
+  }
+}

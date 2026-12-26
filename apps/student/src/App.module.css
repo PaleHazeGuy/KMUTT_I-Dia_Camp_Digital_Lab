@@ -1,0 +1,99 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow-y: auto;
+}
+
+/* The same place as the toolbar of the simulator, so Call Staff does not move */
+.top {
+  display: flex;
+  justify-content: space-between;
+  padding: 14px;
+}
+
+.group {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-height: 52px;
+  padding: 5px;
+  border-radius: calc(var(--radius) + 5px);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.group:empty {
+  visibility: hidden;
+}
+
+/* Red, so nobody forgets it is on */
+.debug.debug {
+  background: #e30000;
+  color: #fff;
+}
+
+.debug.debug:hover:not(:disabled) {
+  background: #c40000;
+}
+
+.middle {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  /* As much as the bar on top, so this is in the middle of the window */
+  padding: 14px 14px 94px;
+  text-align: center;
+}
+
+.middle h1 {
+  margin: 0 0 6px;
+  font-size: 1.75rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+
+.middle p {
+  margin: 0 0 22px;
+  color: var(--muted);
+  font-size: 1.0625rem;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  width: min(400px, 100%);
+  padding: 32px 28px 28px;
+  border-radius: var(--radius-large);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.card label {
+  margin-bottom: 6px;
+  font-weight: 600;
+  text-align: left;
+}
+
+.card input {
+  height: 48px;
+  margin-bottom: 14px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--fill);
+  color: var(--text);
+  font: inherit;
+  font-size: 1.0625rem;
+}
+
+.card input:focus-visible {
+  outline: 3px solid var(--accent);
+}
+
+.card button {
+  min-height: 48px;
+}
