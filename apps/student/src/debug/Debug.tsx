@@ -1,5 +1,6 @@
+import type { Screen } from '@digital-lab/shared'
 import { Button, Panel, SegmentedControl } from '@digital-lab/simulator-ui'
-import { staff, student, useClassroom, type Screen } from '../classroom'
+import { staff, student, useClassroom } from '../classroom'
 import { lesson } from '../lesson'
 import styles from './Debug.module.css'
 

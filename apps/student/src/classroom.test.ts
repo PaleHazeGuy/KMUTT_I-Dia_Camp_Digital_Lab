@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { readCall, readClass, readClassroom } from './classroom'
+import { readClassroom } from './classroom'
 
 const outside = { name: null, screen: 'waiting', slide: 0, call: null, online: true }
 
@@ -14,11 +14,4 @@ test('starts outside when nothing useful is saved', () => {
 
 test('leaves out what it does not know', () => {
   expect(readClassroom('{"name":" Mint   M ","screen":"party","slide":-2,"call":{"reason":"pizza"}}')).toEqual({ ...outside, name: 'Mint M' })
-})
-
-test('takes only a real screen, slide and call from the staff', () => {
-  expect(readClass({ screen: 'slides', slide: 4 })).toEqual({ screen: 'slides', slide: 4 })
-  for (const value of [null, 'slides', { screen: 'party', slide: 1.5 }]) expect(readClass(value)).toEqual({ screen: 'waiting', slide: 0 })
-  expect(readCall({ reason: 'code', coming: true, at: 5 })).toEqual({ reason: 'code', coming: true })
-  for (const value of [null, {}, { reason: 'pizza' }]) expect(readCall(value)).toBeNull()
 })

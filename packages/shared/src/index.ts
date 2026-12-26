@@ -1,4 +1,6 @@
-export { lessonFile, readLesson, type Slide } from './lesson'
+export { readCall, readClass, REASONS, SCREENS, type Call, type ClassState, type Reason, type Screen } from './classroom'
+export { firebaseConfig } from './firebaseConfig'
+export { lesson, lessonFile, readLesson, type Slide } from './lesson'
 
 export const LAB_NAME = 'I-DIA Camp Digital Lab'
 

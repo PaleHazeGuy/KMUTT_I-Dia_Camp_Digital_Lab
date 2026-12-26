@@ -1,7 +1,7 @@
-import { initializeApp } from 'firebase/app'
-import { getAuth, signInAnonymously } from 'firebase/auth'
-import { getDatabase, onDisconnect, onValue, ref, remove, serverTimestamp, set } from 'firebase/database'
-import type { Reason } from './classroom'
+import type { Reason } from '@digital-lab/shared'
+import { initializeApp, type FirebaseOptions } from 'firebase/app'
+import { getAuth, signInAnonymously, type Auth } from 'firebase/auth'
+import { getDatabase, onDisconnect, onValue, ref, remove, serverTimestamp, set, type Database } from 'firebase/database'
 
 interface Listeners {
   onClass: (value: unknown) => void
@@ -11,25 +11,18 @@ interface Listeners {
 
 export type Live = Awaited<ReturnType<typeof openLive>>
 
-let started: ReturnType<typeof start> | null = null
+let started: { auth: Auth; database: Database } | null = null
 
-function start() {
-  const env = import.meta.env
-  const app = initializeApp({
-    apiKey: env.VITE_FIREBASE_API_KEY,
-    authDomain: env.VITE_FIREBASE_AUTH_DOMAIN,
-    databaseURL: env.VITE_FIREBASE_DATABASE_URL,
-    projectId: env.VITE_FIREBASE_PROJECT_ID,
-    appId: env.VITE_FIREBASE_APP_ID,
-  })
+function start(config: FirebaseOptions) {
+  const app = initializeApp(config)
   return { auth: getAuth(app), database: getDatabase(app) }
 }
 
 const failed = (error: unknown) => console.warn('The class did not take that', error)
 
 /** The only file that knows Firebase. Who can read and write what is in backend/database.rules.json */
-export async function openLive({ onClass, onCall, onOnline }: Listeners) {
-  const { auth, database } = (started ??= start())
+export async function openLive(config: FirebaseOptions, { onClass, onCall, onOnline }: Listeners) {
+  const { auth, database } = (started ??= start(config))
   // Nobody sees this. It gives every browser its own id, and keeps it after a refresh
   const { user } = await signInAnonymously(auth)
   const me = ref(database, `students/${user.uid}`)

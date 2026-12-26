@@ -1,6 +1,5 @@
-import type { Language } from '@digital-lab/shared'
+import type { Language, Reason } from '@digital-lab/shared'
 import { useLanguage } from '@digital-lab/simulator-ui'
-import type { Reason } from './classroom'
 
 const en = {
   joinTitle: 'Join the Class',

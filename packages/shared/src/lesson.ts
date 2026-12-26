@@ -31,3 +31,6 @@ export function readLesson(rows: string[]): Slide[] {
 
 /** `folder` ends with a slash. */
 export const lessonFile = (folder: string, file: string) => (/^https:\/\//i.test(file) ? file : folder + file.split('/').map(encodeURIComponent).join('/'))
+
+/** The slides of the class, for students and staff. Empty until the rows come from the Google Sheet. To try slides now, put the JSON of each one in here. */
+export const lesson = readLesson([])

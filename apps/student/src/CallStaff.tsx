@@ -1,7 +1,8 @@
+import { REASONS } from '@digital-lab/shared'
 import { Button, ContextMenu, Icon } from '@digital-lab/simulator-ui'
 import { useState } from 'react'
 import styles from './CallStaff.module.css'
-import { REASONS, student, useClassroom } from './classroom'
+import { student, useClassroom } from './classroom'
 import { useText } from './text'
 
 export function CallStaff() {

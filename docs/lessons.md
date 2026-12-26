@@ -16,4 +16,4 @@ A lesson is a list of slides. Each slide is one row in the Google Sheet (planned
 
 Everything can be left out. A slide with only a `picture` or `video` fills the whole slide, so slides exported from Canva or Google Slides work too (use 16:9). A row with a mistake in its JSON shows as an empty slide.
 
-Files go in `apps/student/public/lesson`. Until the sheet is connected there are no slides. To try some, put the rows in `apps/student/src/lesson.ts`.
+Files go in `apps/student/public/lesson`. Until the sheet is connected there are no slides. To try some, put the rows in `lesson` in `packages/shared/src/lesson.ts`.

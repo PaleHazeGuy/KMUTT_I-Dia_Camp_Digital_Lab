@@ -1,0 +1,144 @@
+.dashboard {
+  display: grid;
+  grid-template-columns: minmax(280px, 1fr) minmax(320px, 1.4fr) minmax(240px, 0.9fr);
+  gap: 14px;
+  align-items: start;
+  width: min(1240px, 100%);
+  margin: 0 auto;
+  padding: 0 14px 80px;
+}
+
+/* On a phone, calls are what you look for while walking around */
+@media (max-width: 940px) {
+  .dashboard {
+    grid-template-columns: minmax(0, 1fr);
+    max-width: 560px;
+  }
+}
+
+.quiet {
+  margin: 0;
+  padding: 0 4px;
+  color: var(--muted);
+  font-size: 0.9375rem;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+
+.slides {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.slides button {
+  min-height: 52px;
+}
+
+.count {
+  min-width: 26px;
+  padding: 2px 8px;
+  border-radius: 13px;
+  background: var(--action);
+  color: #fff;
+  font-size: 0.875rem;
+  text-align: center;
+}
+
+.list {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.list:empty {
+  display: none;
+}
+
+.call,
+.student {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: var(--radius);
+  background: var(--fill);
+}
+
+.call div {
+  display: grid;
+  min-width: 0;
+}
+
+.call button {
+  flex: none;
+}
+
+/* Has to stand out from the gray around it */
+.call button:not(:hover) {
+  background: var(--surface);
+}
+
+.call.waiting button:not(:hover) {
+  background: var(--action);
+}
+
+.waiting {
+  background: var(--selected-fill);
+}
+
+.list strong {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.list small {
+  color: var(--muted);
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.student {
+  padding: 8px 12px;
+}
+
+.student small {
+  flex: none;
+}
+
+.student:not(.left) small {
+  color: var(--text);
+}
+
+.student small::before {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: var(--correct);
+  content: '';
+}
+
+.left small::before {
+  background: var(--muted);
+  opacity: 0.5;
+}
+
+.left strong {
+  color: var(--muted);
+}
+
+.message {
+  position: fixed;
+  bottom: 14px;
+  left: 50%;
+  width: max-content;
+  max-width: calc(100% - 28px);
+  transform: translateX(-50%);
+}

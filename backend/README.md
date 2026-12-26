@@ -26,5 +26,7 @@ Students sign in without noticing it (anonymous) and can only change their own n
 4. In the database, open **Rules**, paste all of `database.rules.json` and publish it.
 5. In the database, open **Data** and add `staff`, with one entry per person: the email in small letters with every `.` written as `,`, and the value `true` (boolean), like `someone,name@gmail,com: true`.
 6. In **Project settings**, add a web app. Copy `.env.example` to `.env.local` and fill in its values.
+7. In **Authentication > Settings > Authorized domains**, add `localhost` and the domain of the GitHub Pages site, or staff can't sign in there.
+8. For the site on GitHub Pages, add the same values as in `.env.local` to the repo: Settings > Secrets and variables > Actions > **Variables**.
 
 The free plan allows 100 connections at once.

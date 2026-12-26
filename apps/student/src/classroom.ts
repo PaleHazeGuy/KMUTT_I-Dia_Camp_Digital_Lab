@@ -1,21 +1,12 @@
+import { firebaseConfig, readCall, readClass, type Call, type ClassState, type Reason, type Screen } from '@digital-lab/shared'
 import { useSyncExternalStore } from 'react'
 import type { Live } from './live'
 
-export const REASONS = ['circuit', 'code', 'technical', 'restroom', 'personal'] as const
-export type Reason = (typeof REASONS)[number]
-
-/** What the staff put on the students' screens. Polls will come here too. */
-export const SCREENS = ['waiting', 'slides', 'simulator'] as const
-export type Screen = (typeof SCREENS)[number]
-
-export interface Classroom {
+export interface Classroom extends ClassState {
   /** null until the student joined. */
   name: string | null
-  screen: Screen
-  /** Which slide the class is on, from 0. Stays while another screen is shown. */
-  slide: number
   /** One call at a time. */
-  call: { reason: Reason; coming: boolean } | null
+  call: Call | null
   /** false while the staff can't be reached. */
   online: boolean
 }
@@ -24,21 +15,6 @@ const KEY = 'digital-lab-class'
 const outside: Classroom = { name: null, screen: 'waiting', slide: 0, call: null, online: true }
 
 export const cleanName = (name: string) => name.trim().replace(/\s+/g, ' ')
-
-/** null when it is not a call we know. */
-export function readCall(call: unknown): Classroom['call'] {
-  const { reason, coming } = (call ?? {}) as { reason?: Reason; coming?: boolean }
-  return reason && REASONS.includes(reason) ? { reason, coming: coming === true } : null
-}
-
-/** What the staff set. Anything strange becomes the waiting screen or the first slide. */
-export function readClass(value: unknown): Pick<Classroom, 'screen' | 'slide'> {
-  const { screen, slide } = (value ?? {}) as Partial<Classroom>
-  return {
-    screen: screen && SCREENS.includes(screen) ? screen : 'waiting',
-    slide: Number.isInteger(slide) && slide! >= 0 ? slide! : 0,
-  }
-}
 
 /** Saved, so a refresh does not throw the student out. */
 export function readClassroom(saved: string | null): Classroom {
@@ -84,11 +60,10 @@ let live: Live | null = null
 
 /** Follows the class from now on. Tries again until there is internet. */
 export async function connect() {
-  const { VITE_FIREBASE_API_KEY: apiKey, VITE_FIREBASE_DATABASE_URL: databaseURL } = import.meta.env
-  if (!apiKey || !databaseURL || live) return
+  if (!firebaseConfig || live) return
   try {
     const { openLive } = await import('./live')
-    live = await openLive({
+    live = await openLive(firebaseConfig, {
       onClass: (value) => change(readClass(value)),
       onCall: (value) => change({ call: readCall(value) }),
       onOnline: (online) => change({ online }),

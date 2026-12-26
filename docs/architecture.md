@@ -10,7 +10,7 @@ The simulator is built once in `packages/simulator-ui`, so `simulation` and `stu
 - Text the user sees is never written inside a component. UI text is in `packages/simulator-ui/src/i18n`, and each part's text is in its own `text.ts`.
 - Apps can import packages. Packages never import apps, and apps never import each other.
 - Anything that only works on a camp PC stays in `apps/desktop` or `installer`.
-- Live class data (screen, slide, who joined, staff calls) is in a Firebase database, described in [backend](../backend/README.md). `apps/student/src/live.ts` is the only file of the student app that knows Firebase. Slides and records will be in a Google Sheet.
+- Live class data (screen, slide, who joined, staff calls) is in a Firebase database, described in [backend](../backend/README.md). In each app, `src/live.ts` is the only file that knows Firebase. Slides and records will be in a Google Sheet.
 
 ## Camp PC removal
 
