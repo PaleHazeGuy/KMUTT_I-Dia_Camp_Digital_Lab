@@ -15,7 +15,7 @@ A beginner-friendly Arduino lab for I-DIA Camp: build a circuit in the browser, 
 | `packages/simulator-ui` | Simulator screen, used by `simulation` and `student` |
 | `packages/uploader` | Puts code on a real Arduino from the browser. [How it works](packages/uploader/README.md) |
 | `packages/shared` | Types and constants used by more than one app |
-| `backend` | Google Apps Script in front of the Google Sheet (planned) |
+| `backend` | Rules and setup of the Firebase database, later also the Google Sheet. [Setup](backend/README.md) |
 | `installer` | Camp PC install and uninstall (planned) |
 | `docs` | Architecture and contributing notes |
 
@@ -29,6 +29,8 @@ npm run dev:simulation   # http://localhost:5175
 npm run dev:student      # http://localhost:5173, add ?debug for a button that plays the staff
 npm run dev:teacher      # http://localhost:5174
 ```
+
+The student app follows the class when `.env.local` is filled in, see [backend](backend/README.md). With `?debug` it stays on its own PC.
 
 Before committing, run `npm run typecheck`, `npm test` and `npm run build`.
 

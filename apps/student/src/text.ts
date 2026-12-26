@@ -14,6 +14,7 @@ const en = {
   noSlides: 'No Slides Yet',
   noSlidesHint: 'They will show up here. Please wait for the staff.',
   fileMissing: 'This picture or video did not load. Please tell the staff.',
+  offline: 'No connection to the class. Your work is safe, you can keep going.',
   callStaff: 'Call Staff',
   callHint: 'Ask a staff member to come to you',
   waiting: 'Waiting…',

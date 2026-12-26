@@ -1,0 +1,42 @@
+{
+  "rules": {
+    "staff": {
+      "$email": {
+        ".read": "auth != null && auth.token.email_verified === true && $email === auth.token.email.toLowerCase().replace('.', ',')"
+      }
+    },
+    "class": {
+      ".read": "auth != null",
+      ".write": "auth != null && auth.token.email_verified === true && root.child('staff').child(auth.token.email.toLowerCase().replace('.', ',')).val() === true",
+      "screen": { ".validate": "newData.val() === 'waiting' || newData.val() === 'slides' || newData.val() === 'simulator'" },
+      "slide": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() < 1000 && newData.val() % 1 === 0" },
+      "$other": { ".validate": false }
+    },
+    "students": {
+      ".read": "auth != null && auth.token.email_verified === true && root.child('staff').child(auth.token.email.toLowerCase().replace('.', ',')).val() === true",
+      ".write": "auth != null && auth.token.email_verified === true && root.child('staff').child(auth.token.email.toLowerCase().replace('.', ',')).val() === true",
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && auth.uid === $uid",
+        ".validate": "newData.hasChildren(['name', 'online', 'seen'])",
+        "name": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 40" },
+        "online": { ".validate": "newData.isBoolean()" },
+        "seen": { ".validate": "newData.isNumber() && newData.val() <= now" },
+        "$other": { ".validate": false }
+      }
+    },
+    "calls": {
+      ".read": "auth != null && auth.token.email_verified === true && root.child('staff').child(auth.token.email.toLowerCase().replace('.', ',')).val() === true",
+      ".write": "auth != null && auth.token.email_verified === true && root.child('staff').child(auth.token.email.toLowerCase().replace('.', ',')).val() === true",
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && auth.uid === $uid && (!newData.exists() || newData.child('coming').val() === false)",
+        ".validate": "newData.hasChildren(['reason', 'coming', 'at'])",
+        "reason": { ".validate": "newData.isString() && newData.val().matches(/^(circuit|code|technical|restroom|personal)$/)" },
+        "coming": { ".validate": "newData.isBoolean()" },
+        "at": { ".validate": "newData.isNumber() && newData.val() <= now" },
+        "$other": { ".validate": false }
+      }
+    }
+  }
+}

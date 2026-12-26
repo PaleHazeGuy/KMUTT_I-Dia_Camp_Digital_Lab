@@ -1,5 +1,30 @@
 # Backend
 
-Google Apps Script web app that reads and writes the class Google Sheet. Not started.
+Two parts, both with Google:
 
-Never commit sheet IDs, deployment URLs or staff PINs.
+- **Firebase Realtime Database**: everything live. Which screen and slide the class is on, who joined, and staff calls. Students get every change at once.
+- **Google Sheet with Apps Script** (planned): the slides and the records. Each PC reads it once.
+
+Never commit sheet IDs, deployment URLs, service account keys or staff emails.
+
+## What is in the database
+
+```
+class/            screen ("waiting", "slides" or "simulator") and slide (from 0)
+students/<id>/    name, online, seen
+calls/<id>/       reason, coming, at
+staff/<email>     true
+```
+
+Students sign in without noticing it (anonymous) and can only change their own name and call. Only people in `staff` can change the class.
+
+## Set up a new Firebase project
+
+1. Create a project without Analytics, on the free Spark plan.
+2. Create a **Realtime Database** in Singapore, in locked mode.
+3. In **Authentication**, turn on **Anonymous** and **Google**.
+4. In the database, open **Rules**, paste all of `database.rules.json` and publish it.
+5. In the database, open **Data** and add `staff`, with one entry per person: the email in small letters with every `.` written as `,`, and the value `true` (boolean), like `someone,name@gmail,com: true`.
+6. In **Project settings**, add a web app. Copy `.env.example` to `.env.local` and fill in its values.
+
+The free plan allows 100 connections at once.

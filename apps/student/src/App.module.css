@@ -27,6 +27,22 @@
   visibility: hidden;
 }
 
+/* Waits a little, because a short gap is normal */
+.offline {
+  position: fixed;
+  z-index: 6;
+  bottom: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  animation: wait 4s step-end;
+}
+
+@keyframes wait {
+  from {
+    visibility: hidden;
+  }
+}
+
 /* Red, so nobody forgets it is on */
 .debug.debug {
   background: #e30000;

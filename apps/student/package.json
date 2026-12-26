@@ -11,8 +11,9 @@
   },
   "dependencies": {
     "@digital-lab/shared": "*",
-    "@digital-lab/uploader": "*",
     "@digital-lab/simulator-ui": "*",
+    "@digital-lab/uploader": "*",
+    "firebase": "^13.5.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   }
